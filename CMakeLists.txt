@@ -222,6 +222,13 @@ if(WIN32)
 
   target_link_libraries(${EXECUTABLE_NAME} ${LIBGLFW} gdi32 opengl32)
 
+  if(MINGW)
+    # AI-assisted: put the GCC runtime (libstdc++, libgcc, winpthread) inside
+    # main.exe, so it runs outside MSYS2 (Explorer, a USB drive, the lab PC)
+    # without copying DLLs next to it.
+    target_link_libraries(${EXECUTABLE_NAME} -static)
+  endif()
+
 elseif(UNIX)
 
   target_compile_options(${EXECUTABLE_NAME} PRIVATE -Wall -Wno-unused-function)

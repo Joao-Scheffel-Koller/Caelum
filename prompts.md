@@ -1,5 +1,14 @@
 ## File used to store ai prompts
 
+47. Claude Code (2026-12-03): "vamos criar uma branch antes de mexer no codigo.
+    vamos criar só uma pra resolver os 4 problemas q temos ent, arvores,
+    artefatos fora do "mapa", link estatico e objetos sem imagem"; "Link
+    estático". Com GCC do MSYS2 (UCRT64), o main.exe dependia de
+    libstdc++-6.dll, libgcc_s_seh-1.dll e libwinpthread-1.dll e nao abria fora
+    do MSYS2. Ligar o runtime do GCC estaticamente (-static, so com MinGW) no
+    CMakeLists.txt; verificado com objdump (so DLLs do Windows), smoke test com
+    PATH sem o MSYS2 e os 24 testes do CTest. Gerado com IA: CMakeLists.txt.
+
 46. Claude Code (2026-11-24): "Sua alteração fez a héliee rotacionar de acordo
     com o throttle e acompanhar o movimento do avião. Ademais o disco também vai
     aparecendo a medida que a o throttle fica bem alto. No entanto, a hélice
