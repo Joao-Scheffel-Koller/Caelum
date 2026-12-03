@@ -1,0 +1,27 @@
+# AI-assisted materials of the generated trees (docs/trees.md).
+# Foliage and far billboards keep the 0.5 diffuse of the OSM2World export, so
+# near and far trees have the same brightness.
+
+newmtl TREE_BARK
+Kd 0.80 0.75 0.70
+map_Kd textures/bark.png
+
+newmtl TREE_BROADLEAF_FOLIAGE
+Kd 0.55 0.55 0.55
+map_Kd -clamp on textures/broadleaf_foliage.png
+map_d -clamp on textures/broadleaf_foliage.png
+
+newmtl TREE_CONIFER_FOLIAGE
+Kd 0.55 0.55 0.55
+map_Kd -clamp on textures/conifer_branch.png
+map_d -clamp on textures/conifer_branch.png
+
+newmtl TREE_BROADLEAF_FAR
+Kd 0.5019608 0.5019608 0.5019608
+map_Kd -clamp on ../rio/chunks/textures/311ded243f5d_arbaro_tree_broad_leaved.png
+map_d -clamp on ../rio/chunks/textures/311ded243f5d_arbaro_tree_broad_leaved.png
+
+newmtl TREE_CONIFER_FAR
+Kd 0.5019608 0.5019608 0.5019608
+map_Kd -clamp on ../rio/chunks/textures/bcd526a81eba_arbaro_tree_coniferous.png
+map_d -clamp on ../rio/chunks/textures/bcd526a81eba_arbaro_tree_coniferous.png

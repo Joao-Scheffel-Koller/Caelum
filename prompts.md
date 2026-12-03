@@ -1,5 +1,20 @@
 ## File used to store ai prompts
 
+48. Claude Code (2026-12-03): "vamos criar só uma pra resolver os 4 problemas
+    q temos ent, arvores, artefatos fora do "mapa", link estatico e objetos sem
+    imagem"; "Árvores"; escolha "Gerar por script" para a origem da malha 3D.
+    Substituir os 166 761 retangulos de arvore do mapa por instancias de duas
+    malhas 3D geradas (folhosa e conifera, ~350-400 triangulos), com matriz
+    Model por arvore (Matrix_Translate * Matrix_Rotate_Y * Matrix_Scale),
+    desenho instanciado (glDrawArraysInstanced) e nivel de detalhe: 3D ate
+    500 m, retangulos originais alem disso. Vento movido para o shader das
+    arvores; colisao inalterada. Gerados com IA: data/trees/tools/
+    generate_trees.py e seus arquivos (data/trees/*.obj, trees.mtl, texturas),
+    TreeField.*, TreeRenderer.*, tree_vertex.glsl, tests/TreeFieldTest.cpp,
+    docs/trees.md; ajustes em ModelRenderer.*, GameScene.*, MaterialPolicy.*,
+    shader_vertex.glsl, RenderInspection.cpp, CMakeLists.txt,
+    tests/MaterialPolicyTest.cpp, docs/wind.md e data/ASSETS.md.
+
 47. Claude Code (2026-12-03): "vamos criar uma branch antes de mexer no codigo.
     vamos criar só uma pra resolver os 4 problemas q temos ent, arvores,
     artefatos fora do "mapa", link estatico e objetos sem imagem"; "Link

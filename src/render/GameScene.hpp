@@ -11,6 +11,7 @@
 #include "render/AircraftLightRenderer.hpp"
 #include "aircraft/PilotCrew.hpp"
 #include "aircraft/Propeller.hpp"
+#include "render/TreeRenderer.hpp"
 
 enum class SceneLayer { ALL, WORLD, AIRCRAFT };
 
@@ -61,6 +62,7 @@ private:
     aircraftlights::Clock lightClock;
     WindClock windClock;      // AI-assisted: time-based tree sway (docs/wind.md).
     WindParameters wind;
+    TreeRenderer forest;      // AI-assisted: 3D tree instances (docs/trees.md).
     std::string lightProfileId="a320";
     std::vector<MapChunk> chunks;
     collision::CollisionWorld physicalWorld;

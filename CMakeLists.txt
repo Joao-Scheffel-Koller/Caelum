@@ -43,6 +43,8 @@ set(SOURCES
   src/aircraft/BezierFlight.cpp
   src/render/ModelRenderer.cpp
   src/render/WindSway.cpp
+  src/render/TreeField.cpp
+  src/render/TreeRenderer.cpp
   src/render/GameScene.cpp
   src/camera/CameraController.cpp
   src/camera/CameraInput.cpp
@@ -156,6 +158,9 @@ if(BUILD_TESTING)
   add_executable(wind_sway_test tests/WindSwayTest.cpp src/render/WindSway.cpp)
   target_include_directories(wind_sway_test PRIVATE include src)
   add_test(NAME wind_sway COMMAND wind_sway_test)
+  add_executable(tree_field_test tests/TreeFieldTest.cpp src/render/TreeField.cpp)
+  target_include_directories(tree_field_test PRIVATE include src)
+  add_test(NAME tree_field COMMAND tree_field_test)
   add_executable(material_policy_test tests/MaterialPolicyTest.cpp src/render/MaterialPolicy.cpp)
   target_include_directories(material_policy_test PRIVATE src)
   add_test(NAME material_policy COMMAND material_policy_test)
