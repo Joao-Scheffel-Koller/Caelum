@@ -19,6 +19,7 @@ uniform vec3 camera_position;
 out vec4 position_world;
 out vec4 position_model;
 out vec4 normal;
+out vec4 normal_model;   // AI-assisted: model-space normal for triplanar detail.
 out vec2 texcoords;
 
 void main()
@@ -67,6 +68,7 @@ void main()
     // Veja slides 123-151 do documento Aula_07_Transformacoes_Geometricas_3D.pdf.
     normal = inverse(transpose(model)) * normal_coefficients;
     normal.w = 0.0;
+    normal_model = vec4(normal_coefficients.xyz, 0.0);
 
     // Coordenadas de textura obtidas do arquivo OBJ (se existirem!)
     texcoords = texture_coefficients;

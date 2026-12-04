@@ -285,3 +285,11 @@ sem conversão de quebras de linha do checkout. Configurações como `core.autoc
 podem mudar os bytes do OBJ/MTL na cópia de trabalho sem mudar sua geometria ou
 materiais. Os hashes identificam os resultados versionados, **não** o arquivo
 original baixado do Sketchfab.
+
+## Tom das partes sem imagem (branch `final-fixes`, assistido por IA)
+
+Os materiais `white` e `Exterior_white` (asas, motores, estabilizador) não
+têm imagem e tinham `Kd` branco azulado (`0.672 0.823 1.0` e `0.78 0.82 0.87`),
+bem mais claro que a fuselagem com a imagem da pintura. Os dois passaram a
+`Kd 0.33 0.35 0.38`, o tom medido da fuselagem na tela. Detalhes em
+`docs/surface-detail.md`.

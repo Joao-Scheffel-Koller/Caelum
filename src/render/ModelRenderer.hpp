@@ -21,6 +21,7 @@ struct RenderMaterial {
     glm::vec3 diffuse{0.8f};
     float opacity=1.0f;
     GLuint texture=0;
+    GLuint detailTexture=0;   // AI-assisted: triplanar image (docs/surface-detail.md).
     bool clamp=false;
     MaterialPolicy policy;
 };
@@ -89,6 +90,7 @@ private:
     GLint modelUniform=-1, colorUniform=-1, opacityUniform=-1,
           textureUniform=-1, hasTextureUniform=-1, cameraUniform=-1,
           proceduralUniform=-1, alphaCutoffUniform=-1,
+          detailKindUniform=-1, detailTextureUniform=-1, detailTileUniform=-1, detailStrengthUniform=-1,
           windTimeUniform=-1, windDirectionUniform=-1,
           windAmplitudeUniform=-1, windFrequencyUniform=-1, windWavenumberUniform=-1,
           windFlutterUniform=-1, windFlutterFrequencyUniform=-1;

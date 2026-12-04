@@ -1,6 +1,7 @@
 // AI-assisted CPU regression checks using material names from the real assets.
 #include "render/MaterialPolicy.hpp"
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
 #include <string>
 
@@ -49,10 +50,29 @@ int main() {
     Check(fence.layer==MaterialLayer::BASE,"physical metal fence is not a decal");
     Check(fence.procedural==ProceduralSurface::METAL,"metal receives procedural fallback");
     Check(ClassifyMaterial("grass","",false,true).procedural==ProceduralSurface::GRASS,"unmapped grass fallback");
-    Check(ClassifyMaterial("Exterior_white","",false,false).procedural==ProceduralSurface::GENERAL,"plain aircraft exterior fallback");
-    Check(ClassifyMaterial("metal_1","",false,false).procedural==ProceduralSurface::METAL,"aircraft metal fallback");
-    Check(ClassifyMaterial("black_leather","",false,false).procedural==ProceduralSurface::GENERAL,"aircraft leather fallback");
-    Check(ClassifyMaterial("","",false,false).procedural==ProceduralSurface::GENERAL,"unknown plain material fallback");
+    // AI-assisted (docs/surface-detail.md): plain aircraft materials get a
+    // triplanar image by kind instead of the faint map procedural detail.
+    Check(ClassifyMaterial("Exterior_white","",false,false).detail==SurfaceDetail::PAINTED,"plain aircraft exterior is painted metal");
+    Check(ClassifyMaterial("metal_1","",false,false).detail==SurfaceDetail::METAL,"aircraft metal");
+    Check(ClassifyMaterial("black_leather","",false,false).detail==SurfaceDetail::FABRIC,"aircraft leather is fabric");
+    Check(ClassifyMaterial("CabinSeat","",false,false).detail==SurfaceDetail::FABRIC,"light aircraft seat is fabric");
+    Check(ClassifyMaterial("CabinFloor","",false,false).detail==SurfaceDetail::FLOOR,"light aircraft floor");
+    Check(ClassifyMaterial("Propeller_Red","",false,false).detail==SurfaceDetail::METAL,"propeller blades are metal");
+    Check(ClassifyMaterial("","",false,false).detail==SurfaceDetail::PLASTIC,"unknown plain aircraft material is plastic");
+    Check(ClassifyMaterial("metal_1","",false,false).procedural==ProceduralSurface::NONE,"aircraft no longer uses the map procedural");
+    for(auto kind:{SurfaceDetail::METAL,SurfaceDetail::PAINTED,SurfaceDetail::PLASTIC,SurfaceDetail::FABRIC,
+                   SurfaceDetail::FLOOR,SurfaceDetail::LIVERY}) {
+        const auto spec=DetailFor(kind);
+        Check(spec.image!=nullptr&&spec.tileMeters>0&&spec.strength>0&&spec.strength<=1,"every detail kind has an image");
+        Check(std::ifstream(std::string(CAELUM_DATA_DIR "/")+spec.image).good(),"detail image exists in data/");
+    }
+    Check(ClassifyMaterial("GRASS_0","",false,true).detail==SurfaceDetail::NONE,"map materials keep their own fallback");
+    Check(ClassifyMaterial("cockpit_above","textures/FULL-SIZE-A320-CRT-CFM-EIS-OVERHEAD.png",true,false).detail==
+          SurfaceDetail::PLASTIC,"flat-looking cockpit frame gets grain over its image");
+    const auto skin=ClassifyMaterial("Exterior_continuous_blue","textures/Exterior_white_navy.png",true,false);
+    Check(skin.detail==SurfaceDetail::LIVERY,"the outer skin (also the cockpit frame) gets a faint metal detail");
+    Check(ClassifyMaterial("main_panel","textures/FULL-SIZE-MAIN-PANEL-CRT.png",true,false).detail==
+          SurfaceDetail::NONE,"other imaged aircraft materials stay as they are");
 
     // Map naming rules cannot accidentally reclassify aircraft meshes.
     for(const char* name:{"Exterior_corrected","MAT_13_1","TAXIWAY_CENTER_MARKING_0"}) {

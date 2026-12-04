@@ -34,6 +34,7 @@ uniform float wind_flutter_frequency;
 out vec4 position_world;
 out vec4 position_model;
 out vec4 normal;
+out vec4 normal_model;
 out vec2 texcoords;
 
 void main()
@@ -47,7 +48,7 @@ void main()
         // outside the clip volume so the whole triangle is discarded.
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         position_world = vec4(0.0); position_model = vec4(0.0);
-        normal = vec4(0.0, 1.0, 0.0, 0.0); texcoords = vec2(0.0);
+        normal = vec4(0.0, 1.0, 0.0, 0.0); normal_model = vec4(0.0); texcoords = vec2(0.0);
         return;
     }
 
@@ -78,5 +79,6 @@ void main()
                         dot(instance_model[1].xyz, instance_model[1].xyz),
                         dot(instance_model[2].xyz, instance_model[2].xyz));
     normal = vec4(mat3(instance_model) * (normal_coefficients.xyz / squared), 0.0);
+    normal_model = vec4(normal_coefficients.xyz, 0.0);
     texcoords = texture_coefficients;
 }

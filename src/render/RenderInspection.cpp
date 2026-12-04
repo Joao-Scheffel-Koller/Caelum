@@ -50,6 +50,9 @@ const View Views[]={
     // where roads, rails and power lines used to continue past the ground.
     {"edge-west",{-5200,400,1500},{-9000,0,1500},{0,1,0}},
     {"edge-south",{-2000,500,6500},{-2000,0,11000},{0,1,0}},
+    // AI-assisted (docs/surface-detail.md): the aircraft from 8 m on its left,
+    // to see the triplanar detail on materials without an image.
+    {"aircraft-close",{5229,2.5f,6299},{5237.2f,1.5f,6298.5f},{0,1,0}},
     // AI-assisted: Flamengo waterfront, where same-priority ground layers
     // overlap (sand circle and earth footpaths over grass). Steps of 0.3 m.
     {"flamengo-top",{4200,350,8500},{4200,0,8500},{0,0,-1}},

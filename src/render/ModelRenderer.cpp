@@ -241,8 +241,12 @@ void ModelRenderer::Upload(std::map<int,std::vector<RenderVertex>>& grouped,cons
             batch.material.clamp=m.diffuse_texopt.clamp;
             if(!m.diffuse_texname.empty())batch.material.texture=LoadTexture(Join(base,m.diffuse_texname),callbacks);
             batch.material.policy=ClassifyMaterial(m.name,m.diffuse_texname,batch.material.texture!=0,map);
+            const auto detail=DetailFor(batch.material.policy.detail);
+            if(detail.image)batch.material.detailTexture=LoadTexture(std::string("../../data/")+detail.image,callbacks);
         } else {
             batch.material.policy=ClassifyMaterial("","",false,map);
+            const auto detail=DetailFor(batch.material.policy.detail);
+            if(detail.image)batch.material.detailTexture=LoadTexture(std::string("../../data/")+detail.image,callbacks);
         }
         UploadBatch(group.second,batch);
         if(callbacks.pump)callbacks.pump();
@@ -330,6 +334,8 @@ RenderModel ModelRenderer::CreateDisc(float radius,int segments,const glm::vec3&
     auto& batch=result.batches.back();
     batch.material.diffuse=color;
     batch.material.policy=ClassifyMaterial("","",false,false);
+    const auto detail=DetailFor(batch.material.policy.detail);
+    if(detail.image)batch.material.detailTexture=LoadTexture(std::string("../../data/")+detail.image,{});
     UploadBatch(vertices,batch);
     glBindVertexArray(0);
     return result;
@@ -393,6 +399,10 @@ void ModelRenderer::SetProgram(GLuint program) {
     cameraUniform=glGetUniformLocation(program,"camera_position");
     proceduralUniform=glGetUniformLocation(program,"procedural_surface");
     alphaCutoffUniform=glGetUniformLocation(program,"alpha_cutoff");
+    detailKindUniform=glGetUniformLocation(program,"detail_kind");
+    detailTextureUniform=glGetUniformLocation(program,"detail_texture");
+    detailTileUniform=glGetUniformLocation(program,"detail_tile");
+    detailStrengthUniform=glGetUniformLocation(program,"detail_strength");
     windTimeUniform=glGetUniformLocation(program,"wind_time");
     windDirectionUniform=glGetUniformLocation(program,"wind_direction");
     windAmplitudeUniform=glGetUniformLocation(program,"wind_amplitude");
@@ -417,7 +427,7 @@ void ModelRenderer::SetProgram(GLuint program) {
 void ModelRenderer::SetFrameUniforms(const glm::vec3& camera,RenderPass pass) {
     glUniform3fv(cameraUniform,1,glm::value_ptr(camera));
     glUniform1f(alphaCutoffUniform,pass==RenderPass::Solid?.2f:.001f);
-    glUniform1i(textureUniform,0);glActiveTexture(GL_TEXTURE0);
+    glUniform1i(textureUniform,0);glUniform1i(detailTextureUniform,1);glActiveTexture(GL_TEXTURE0);
     // AI-assisted wind (docs/wind.md): only the tree shader declares these
     // uniforms; in the main program their locations are -1 and nothing is set.
     glUniform1f(windTimeUniform,windTime);
@@ -434,6 +444,17 @@ void ModelRenderer::SetMaterialUniforms(const RenderMaterial& material,float alp
     glUniform1f(opacityUniform,material.opacity*alpha);
     glUniform1i(hasTextureUniform,material.texture!=0);
     glUniform1i(proceduralUniform,static_cast<int>(material.policy.procedural));
+    // AI-assisted (docs/surface-detail.md): second image on texture unit 1.
+    const bool detail=material.detailTexture!=0;
+    glUniform1i(detailKindUniform,detail?static_cast<int>(material.policy.detail):0);
+    if(detail) {
+        const auto spec=DetailFor(material.policy.detail);
+        glUniform1f(detailTileUniform,spec.tileMeters);
+        glUniform1f(detailStrengthUniform,spec.strength);
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D,material.detailTexture);glBindSampler(1,samplers[0]);
+        glActiveTexture(GL_TEXTURE0);
+    }
     glBindTexture(GL_TEXTURE_2D,material.texture);glBindSampler(0,samplers[material.clamp?1:0]);
 }
 

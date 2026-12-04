@@ -1,5 +1,23 @@
 ## File used to store ai prompts
 
+50. Claude Code (2026-12-03): "vamos criar só uma pra resolver os 4 problemas
+    q temos ent, arvores, artefatos fora do "mapa", link estatico e objetos sem
+    imagem"; "Sim, objetos sem imagem". O monomotor (0 de 11 materiais com
+    imagem e sem UVs) e parte do A320 apareciam com cor lisa. Aplicar imagens ja
+    existentes no repositorio por mapeamento triplanar no espaco do modelo,
+    escolhidas pelo nome do material (metal, pintura, plastico, tecido, piso),
+    normalizadas pela media da imagem para manter a cor Kd; detalhe fraco sobre
+    a casca externa do A320 (moldura e teto da cabine) e sobre o painel
+    superior. Depois: "n tem como a a320 ser toda do material mais escuro, ta
+    meio estranho do nada uma parte mais clara e luminosa. e o monomotor ja era
+    azul e vermelho? ele ta com um aspecto de sujo, n tem como ser uma textura
+    mais lisa?": Kd de white/Exterior_white do A320 igualado ao tom da
+    fuselagem e pintura trocada por placas de chapa limpas em contraste baixo.
+    Gerados com IA: docs/surface-detail.md; ajustes em MaterialPolicy.*,
+    ModelRenderer.*, shader_fragment.glsl, shader_vertex.glsl,
+    tree_vertex.glsl, RenderInspection.cpp, tests/MaterialPolicyTest.cpp,
+    CMakeLists.txt, data/aircraft/aircraft.mtl e data/aircraft/PROVENANCE.md.
+
 49. Claude Code (2026-12-03): "depois vamos resolver essa parte das arvores q
     é importante mesmo e q tem alguns artefatos indo para fora do mapa,
     estradas indo pra mais longe doq deviam, postes de luz, etc."; "Artefatos

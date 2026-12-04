@@ -5,6 +5,15 @@
 // AI-assisted material classification. No OpenGL or asset loading dependencies.
 enum class MaterialLayer { BASE, DECAL };
 enum class ProceduralSurface { NONE=0, GENERAL=1, GRASS=2, METAL=3, PAINT=4 };
+// AI-assisted (docs/surface-detail.md): aircraft materials without an image
+// get one through triplanar projection (the light aircraft has no UVs).
+enum class SurfaceDetail { NONE=0, METAL=1, PAINTED=2, PLASTIC=3, FABRIC=4, FLOOR=5, LIVERY=6 };
+struct DetailTexture {
+    const char* image;   // Path relative to data/; an image already in the repository.
+    float tileMeters;    // Size of one repetition of the image on the model.
+    float strength;      // 0: plain colour, 1: full image contrast.
+};
+DetailTexture DetailFor(SurfaceDetail detail);
 
 // AI-assisted: OSM2World exports ground cover, pavements and lane/runway
 // surfaces as overlapping polygons on the same plane (Y=0). Opaque layers that
@@ -25,7 +34,8 @@ enum class DepthPriority {
 
 struct MaterialPolicy {
     MaterialLayer layer=MaterialLayer::BASE;
-    ProceduralSurface procedural=ProceduralSurface::NONE;
+    ProceduralSurface procedural=ProceduralSurface::NONE;   // Map materials without an image.
+    SurfaceDetail detail=SurfaceDetail::NONE;                // Aircraft materials without an image.
     DepthPriority depth=DepthPriority::SURFACE;
 };
 
