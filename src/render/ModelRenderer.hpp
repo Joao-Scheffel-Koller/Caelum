@@ -9,6 +9,7 @@
 #include "render/MaterialPolicy.hpp"
 #include "render/WindSway.hpp"
 #include "render/TreeField.hpp"
+#include "render/MapClip.hpp"
 #include "platform/LoadProgress.hpp"
 namespace collision {class CollisionWorld;}
 namespace tinyobj {struct material_t;}
@@ -47,11 +48,14 @@ public:
     ~ModelRenderer();
     // For a map OBJ, tree billboards are left out of the model and returned in
     // *treesOut (when given) as instances for TreeRenderer (docs/trees.md).
+    // With clip, the map is cut at that rectangle (docs/map-edges.md) and an
+    // OBJ left empty returns a model without batches instead of throwing.
     RenderModel Load(const std::string& path,bool map=false,collision::CollisionWorld* physicalWorld=nullptr,
-                     const LoadCallbacks& callbacks={},std::vector<trees::Tree>* treesOut=nullptr);
+                     const LoadCallbacks& callbacks={},std::vector<trees::Tree>* treesOut=nullptr,
+                     const mapclip::Rect* clip=nullptr);
     std::vector<MapChunk> LoadMap(const std::string& manifest,
         const std::function<void(size_t)>& progress = {},collision::CollisionWorld* physicalWorld=nullptr,
-        const LoadCallbacks& callbacks={});
+        const LoadCallbacks& callbacks={},const mapclip::Rect* clip=nullptr);
     // AI-assisted (docs/propeller.md): loads an OBJ as several models in one
     // read. The objects ("o" lines) named in pieces[i] go to parts[i]; the rest
     // is returned. Each model keeps its own bounds. Throws if a name is missing.

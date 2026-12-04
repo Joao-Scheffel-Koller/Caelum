@@ -1,5 +1,17 @@
 ## File used to store ai prompts
 
+49. Claude Code (2026-12-03): "depois vamos resolver essa parte das arvores q
+    é importante mesmo e q tem alguns artefatos indo para fora do mapa,
+    estradas indo pra mais longe doq deviam, postes de luz, etc."; "Artefatos
+    do mapa". O OSM2World exporta ruas, trilhos e linhas de transmissao
+    inteiras, que passavam ate 26 km da borda do chao. Recortar cada
+    triangulo do mapa no retangulo do chao de base ao carregar
+    (Sutherland-Hodgman, com interpolacao de normal e UV), descartar o que fica
+    fora e manter arvores inteiras pelo centro; desenho e colisao usam o
+    resultado. Gerados com IA: MapClip.*, tests/MapClipTest.cpp e
+    docs/map-edges.md; ajustes em ModelRenderer.*, GameScene.cpp,
+    RenderInspection.cpp e CMakeLists.txt.
+
 48. Claude Code (2026-12-03): "vamos criar só uma pra resolver os 4 problemas
     q temos ent, arvores, artefatos fora do "mapa", link estatico e objetos sem
     imagem"; "Árvores"; escolha "Gerar por script" para a origem da malha 3D.

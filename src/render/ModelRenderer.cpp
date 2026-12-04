@@ -1,5 +1,6 @@
 #include "render/ModelRenderer.hpp"
 #include "collision/CollisionWorld.hpp"
+#include "render/MapClip.hpp"
 #include <tiny_obj_loader.h>
 #include <stb_image.h>
 #include <glm/gtc/type_ptr.hpp>
@@ -64,7 +65,8 @@ struct PreparedModel {
 };
 
 PreparedModel PrepareModel(const std::string& path,bool map,collision::CollisionWorld* physicalWorld,
-                           const std::vector<std::vector<std::string>>& splitPieces={}) {
+                           const std::vector<std::vector<std::string>>& splitPieces={},
+                           const mapclip::Rect* clip=nullptr) {
     tinyobj::attrib_t attributes;
     std::vector<tinyobj::shape_t> shapes;
     PreparedModel result;
@@ -113,7 +115,6 @@ PreparedModel PrepareModel(const std::string& path,bool map,collision::Collision
                 auto index=shape.mesh.indices[offset+corner];
                 Vertex& v=triangle[corner];
                 v.position=glm::vec3(attributes.vertices[3*index.vertex_index],attributes.vertices[3*index.vertex_index+1],attributes.vertices[3*index.vertex_index+2]);
-                low=glm::min(low,v.position);high=glm::max(high,v.position);
                 v.normal=glm::vec3(0);
                 if(index.normal_index>=0)v.normal=glm::vec3(attributes.normals[3*index.normal_index],attributes.normals[3*index.normal_index+1],attributes.normals[3*index.normal_index+2]);
                 v.uv=index.texcoord_index<0?glm::vec2(0):glm::vec2(attributes.texcoords[2*index.texcoord_index],attributes.texcoords[2*index.texcoord_index+1]);
@@ -129,6 +130,9 @@ PreparedModel PrepareModel(const std::string& path,bool map,collision::Collision
                 const glm::dvec3 high=glm::max(glm::dvec3(triangle[0].position),glm::max(glm::dvec3(triangle[1].position),glm::dvec3(triangle[2].position)));
                 const auto center=(low+high)*.5;
                 const double height=high.y-low.y,width=std::max(high.x-low.x,high.z-low.z);
+                // AI-assisted (docs/map-edges.md): a tree is kept or dropped
+                // whole, by its centre, never cut at the edge of the map.
+                if(clip&&!clip->Contains(glm::vec3(center))) {offset+=3;continue;}
                 if(height>.1&&width>.1) {
                     const auto key=std::make_tuple(std::llround(center.x*10),std::llround(center.z*10),
                                                   std::llround(low.y*10),std::llround(height*10));
@@ -138,30 +142,48 @@ PreparedModel PrepareModel(const std::string& path,bool map,collision::Collision
                 }
                 if(map) {offset+=3;continue;}   // Drawn by TreeRenderer, not as a billboard.
             }
-            if(physicalWorld) {
-                auto physicalKind=kind;
-                // CONCRETE also appears in buildings: only a horizontal apron
-                // at the map's ground level is support, not an elevated roof.
-                if(kind==collision::GeometryKind::Solid&&id>=0&&size_t(id)<materials.size()&&
-                   materials[id].name.compare(0,8,"CONCRETE")==0&&std::abs(normal.y)>.95f&&
-                   std::abs(triangle[0].position.y)<.05f&&std::abs(triangle[1].position.y)<.05f&&
-                   std::abs(triangle[2].position.y)<.05f)physicalKind=collision::GeometryKind::Ground;
-                // Trees collide through the proxy appended after the loop.
-                if(physicalKind!=collision::GeometryKind::Tree&&physicalKind!=collision::GeometryKind::Ignore) {
-                    collision::WorldTriangle face;
-                    face.a=triangle[0].position;face.b=triangle[1].position;face.c=triangle[2].position;
-                    face.surface=physicalKind==collision::GeometryKind::Ground?collision::Surface::Ground:
-                                 physicalKind==collision::GeometryKind::Water?collision::Surface::Water:collision::Surface::Solid;
-                    physical.push_back(face);
+            // AI-assisted (docs/map-edges.md): cut the triangle at the edge of
+            // the map's ground; parts outside are dropped (Sutherland-Hodgman).
+            std::vector<mapclip::Vertex> kept;
+            {
+                mapclip::Vertex source[3];
+                for(int corner=0;corner<3;++corner)
+                    source[corner]={triangle[corner].position,triangle[corner].normal,triangle[corner].uv};
+                if(clip)mapclip::ClipTriangle(source,*clip,kept);
+                else kept.assign(source,source+3);
+            }
+            for(size_t first=0;first+2<kept.size();first+=3) {
+                Vertex part[3];
+                for(int corner=0;corner<3;++corner) {
+                    const auto& v=kept[first+corner];
+                    part[corner].position=v.position;part[corner].normal=v.normal;part[corner].uv=v.uv;
+                    low=glm::min(low,v.position);high=glm::max(high,v.position);
                 }
+                if(physicalWorld) {
+                    auto physicalKind=kind;
+                    // CONCRETE also appears in buildings: only a horizontal apron
+                    // at the map's ground level is support, not an elevated roof.
+                    if(kind==collision::GeometryKind::Solid&&id>=0&&size_t(id)<materials.size()&&
+                       materials[id].name.compare(0,8,"CONCRETE")==0&&std::abs(normal.y)>.95f&&
+                       std::abs(part[0].position.y)<.05f&&std::abs(part[1].position.y)<.05f&&
+                       std::abs(part[2].position.y)<.05f)physicalKind=collision::GeometryKind::Ground;
+                    // Trees collide through the proxy appended after the loop.
+                    if(physicalKind!=collision::GeometryKind::Tree&&physicalKind!=collision::GeometryKind::Ignore) {
+                        collision::WorldTriangle face;
+                        face.a=part[0].position;face.b=part[1].position;face.c=part[2].position;
+                        face.surface=physicalKind==collision::GeometryKind::Ground?collision::Surface::Ground:
+                                     physicalKind==collision::GeometryKind::Water?collision::Surface::Water:collision::Surface::Solid;
+                        physical.push_back(face);
+                    }
+                }
+                // Repeating textures are invariant under a shared integer UV shift.
+                // Keep the original span/derivatives while avoiding huge world UVs.
+                if(id>=0 && size_t(id)<materials.size() && !materials[id].diffuse_texopt.clamp) {
+                    const glm::vec2 origin(std::floor(part[0].uv.x),std::floor(part[0].uv.y));
+                    for(auto& v:part)v.uv-=origin;
+                }
+                for(auto& v:part) {if(glm::dot(v.normal,v.normal)<1e-12f)v.normal=normal;grouped[id].push_back(v);}
             }
-            // Repeating textures are invariant under a shared integer UV shift.
-            // Keep the original span/derivatives while avoiding huge world UVs.
-            if(id>=0 && size_t(id)<materials.size() && !materials[id].diffuse_texopt.clamp) {
-                const glm::vec2 origin(std::floor(triangle[0].uv.x),std::floor(triangle[0].uv.y));
-                for(auto& v:triangle)v.uv-=origin;
-            }
-            for(auto& v:triangle) {if(glm::dot(v.normal,v.normal)<1e-12f)v.normal=normal;grouped[id].push_back(v);}
             offset+=3;
         }
     }
@@ -176,7 +198,9 @@ PreparedModel PrepareModel(const std::string& path,bool map,collision::Collision
         tree.kind=entry.second.conifer?trees::Kind::Conifer:trees::Kind::Broadleaf;
         result.trees.push_back(tree);
     }
-    if(result.grouped.empty())throw std::runtime_error("Empty OBJ: "+path);
+    // A map chunk may lie entirely outside the ground (a power line leaving
+    // the extract): it is empty after clipping and simply skipped by LoadMap.
+    if(result.grouped.empty()&&!clip)throw std::runtime_error("Empty OBJ: "+path);
     if(!missing.empty())throw std::runtime_error(path+": no object named "+missing.front());
     return result;
 }
@@ -242,12 +266,13 @@ void ModelRenderer::UploadBatch(const std::vector<RenderVertex>& vertices,Render
 }
 
 RenderModel ModelRenderer::Load(const std::string& path,bool map,collision::CollisionWorld* physicalWorld,
-                                const LoadCallbacks& callbacks,std::vector<trees::Tree>* treesOut) {
-    auto prepared=RunLoadCpu(callbacks,[&](){return PrepareModel(path,map,physicalWorld);});
+                                const LoadCallbacks& callbacks,std::vector<trees::Tree>* treesOut,
+                                const mapclip::Rect* clip) {
+    auto prepared=RunLoadCpu(callbacks,[&](){return PrepareModel(path,map,physicalWorld,{},clip);});
     RenderModel result;result.min=prepared.min;result.max=prepared.max;
     try {
         Upload(prepared.grouped,prepared.materials,Directory(path),map,callbacks,result);
-        if(result.batches.empty())throw std::runtime_error("Empty OBJ: "+path);
+        if(result.batches.empty()&&!clip)throw std::runtime_error("Empty OBJ: "+path);
     } catch(...) {
         glBindVertexArray(0);glBindBuffer(GL_ARRAY_BUFFER,0);
         Release(result);throw;
@@ -331,7 +356,8 @@ std::vector<std::string> MapFiles(const std::string& manifest) {
 }
 std::size_t ModelRenderer::CountMapChunks(const std::string& manifest) {return MapFiles(manifest).size();}
 std::vector<MapChunk> ModelRenderer::LoadMap(const std::string& manifest,const std::function<void(size_t)>& progress,
-                                          collision::CollisionWorld* physicalWorld,const LoadCallbacks& callbacks) {
+                                          collision::CollisionWorld* physicalWorld,const LoadCallbacks& callbacks,
+                                          const mapclip::Rect* clip) {
     const auto files=MapFiles(manifest);
     std::vector<MapChunk> result;
     result.reserve(files.size());
@@ -339,10 +365,13 @@ std::vector<MapChunk> ModelRenderer::LoadMap(const std::string& manifest,const s
         if(callbacks.progress)callbacks.progress(LoadProgress("Cenario",0,files.size()));
         for(const auto& file:files) {
             MapChunk chunk;chunk.file=file;
-            chunk.model=Load(Join(Directory(manifest),file),true,physicalWorld,callbacks,&chunk.trees);
+            chunk.model=Load(Join(Directory(manifest),file),true,physicalWorld,callbacks,&chunk.trees,clip);
             chunk.min=chunk.model.min;chunk.max=chunk.model.max;
-            try {result.push_back(std::move(chunk));}
-            catch(...) {Release(chunk.model);throw;}
+            // Entirely outside the ground after clipping (docs/map-edges.md).
+            if(!chunk.model.batches.empty()||!chunk.trees.empty()) {
+                try {result.push_back(std::move(chunk));}
+                catch(...) {Release(chunk.model);throw;}
+            }
             std::printf("Map chunk %zu: %s\n",result.size(),file.c_str());std::fflush(stdout);
             if(progress)progress(result.size());
             if(callbacks.progress)callbacks.progress(LoadProgress("Cenario",result.size(),files.size()));

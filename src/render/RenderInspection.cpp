@@ -46,6 +46,10 @@ const View Views[]={
     {"trees-close",{4266,1.7f,6626},{4280,6,6640},{0,1,0}},
     {"trees-park",{4470,60,6250},{4470,0,6800},{0,1,0}},
     {"trees-dense",{-4500,40,6300},{-4500,0,6900},{0,1,0}},
+    // AI-assisted (docs/map-edges.md): the west and south edges of the map,
+    // where roads, rails and power lines used to continue past the ground.
+    {"edge-west",{-5200,400,1500},{-9000,0,1500},{0,1,0}},
+    {"edge-south",{-2000,500,6500},{-2000,0,11000},{0,1,0}},
     // AI-assisted: Flamengo waterfront, where same-priority ground layers
     // overlap (sand circle and earth footpaths over grass). Steps of 0.3 m.
     {"flamengo-top",{4200,350,8500},{4200,0,8500},{0,0,-1}},

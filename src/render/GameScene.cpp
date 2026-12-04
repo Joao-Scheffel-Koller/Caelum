@@ -97,25 +97,29 @@ void GameScene::Load(GLFWwindow* window,const LoadCallbacks& callbacks,
     // AI-assisted: the pilot is shared by every aircraft and seat (docs/pilot.md).
     pilotModel=renderer.Load("../../data/pilot/pilot.obj");
     report("Cenario",1);
+    // The ground of the extract (Y=-0.02) is loaded first: its rectangle is
+    // where the map ends. Finite support matching the visible repair surface;
+    // real water at Y=0 is reached before it and remains a water accident.
+    MapChunk ground;
+    ground.file="base_terrain.obj";
+    ground.model=renderer.Load("../../data/rio/chunks/base_terrain.obj",true,&physicalWorld,activity);
+    ground.min=ground.model.min;ground.max=ground.model.max;
+    ground.foundation=true;
+    // AI-assisted (docs/map-edges.md): OSM2World exports whole roads, rails
+    // and power lines that only cross the edge of the extract. Every map
+    // triangle is clipped to the ground's rectangle, for drawing and collision.
+    mapclip::Rect edge;
+    edge.minX=ground.min.x;edge.maxX=ground.max.x;edge.minZ=ground.min.z;edge.maxZ=ground.max.z;
     chunks=renderer.LoadMap(manifest,[&](size_t loaded){
         glfwSetWindowTitle(window,("Caelum - carregando Rio ("+std::to_string(loaded)+" partes)").c_str());
         report("Cenario",1+loaded);
-    },&physicalWorld,activity);
+    },&physicalWorld,activity,&edge);
     report("Arvores",1+mapCount);
     // AI-assisted (docs/trees.md): the billboards read from the map become
     // instances of the 3D trees; the chunks keep only the rest of the city.
     forest.Load(chunks,activity);
     report("Finalizando",1+mapCount);
-    for(const char* file:{"base_terrain.obj"}) {
-        MapChunk repairs;
-        repairs.file=file;
-        // Finite support matching the visible repair surface. Real water at Y=0
-        // is reached before this Y=-0.02 fallback and remains a water accident.
-        repairs.model=renderer.Load(std::string("../../data/rio/chunks/")+file,true,&physicalWorld,activity);
-        repairs.min=repairs.model.min;repairs.max=repairs.model.max;
-        repairs.foundation=true;
-        chunks.push_back(repairs);
-    }
+    chunks.push_back(std::move(ground));
     report("Pronto",total);
     glfwSetWindowTitle(window,"Caelum - Rio de Janeiro");
     std::printf("Scene ready: aircraft and %zu Rio chunks.\n",chunks.size());
