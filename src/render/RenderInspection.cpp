@@ -40,6 +40,19 @@ const View Views[]={
     // Same camera ~0.5 s apart next to a park tree: only the wind moves.
     {"wind-a",{4262,4,6622},{4280,5,6640},{0,1,0}},
     {"wind-b",{4262,4,6622},{4280,5,6640},{0,1,0}},
+    // AI-assisted (docs/trees.md): a 3D tree at eye height, and a park seen
+    // from 60 m with near 3D trees and far billboards (500 m switch), and the
+    // densest woods of the map (about 9 000 3D trees within 500 m).
+    {"trees-close",{4266,1.7f,6626},{4280,6,6640},{0,1,0}},
+    {"trees-park",{4470,60,6250},{4470,0,6800},{0,1,0}},
+    {"trees-dense",{-4500,40,6300},{-4500,0,6900},{0,1,0}},
+    // AI-assisted (docs/map-edges.md): the west and south edges of the map,
+    // where roads, rails and power lines used to continue past the ground.
+    {"edge-west",{-5200,400,1500},{-9000,0,1500},{0,1,0}},
+    {"edge-south",{-2000,500,6500},{-2000,0,11000},{0,1,0}},
+    // AI-assisted (docs/surface-detail.md): the aircraft from 8 m on its left,
+    // to see the triplanar detail on materials without an image.
+    {"aircraft-close",{5229,2.5f,6299},{5237.2f,1.5f,6298.5f},{0,1,0}},
     // AI-assisted: Flamengo waterfront, where same-priority ground layers
     // overlap (sand circle and earth footpaths over grass). Steps of 0.3 m.
     {"flamengo-top",{4200,350,8500},{4200,0,8500},{0,0,-1}},

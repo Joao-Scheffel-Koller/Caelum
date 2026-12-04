@@ -1,5 +1,6 @@
 #include "render/ModelRenderer.hpp"
 #include "collision/CollisionWorld.hpp"
+#include "render/MapClip.hpp"
 #include <tiny_obj_loader.h>
 #include <stb_image.h>
 #include <glm/gtc/type_ptr.hpp>
@@ -11,6 +12,7 @@
 #include <cstdio>
 #include <cmath>
 #include <cstring>
+#include <cctype>
 #include <tuple>
 #include <memory>
 #include <utility>
@@ -57,10 +59,14 @@ struct PreparedModel {
     // material like the rest.
     struct Piece {glm::vec3 min,max;std::map<int,std::vector<Vertex>> grouped;};
     std::vector<Piece> pieces;
+    // AI-assisted (docs/trees.md): map tree billboards are not uploaded; each
+    // becomes one instance of a 3D tree drawn by TreeRenderer.
+    std::vector<trees::Tree> trees;
 };
 
 PreparedModel PrepareModel(const std::string& path,bool map,collision::CollisionWorld* physicalWorld,
-                           const std::vector<std::vector<std::string>>& splitPieces={}) {
+                           const std::vector<std::vector<std::string>>& splitPieces={},
+                           const mapclip::Rect* clip=nullptr) {
     tinyobj::attrib_t attributes;
     std::vector<tinyobj::shape_t> shapes;
     PreparedModel result;
@@ -78,13 +84,17 @@ PreparedModel PrepareModel(const std::string& path,bool map,collision::Collision
     // while GPU batches retain normals/UVs. Neither depends on camera visibility.
     std::vector<collision::WorldTriangle> physical;
     std::vector<collision::GeometryKind> kinds;
-    if(physicalWorld)for(const auto& material:materials) {
+    std::vector<bool> conifer;
+    if(physicalWorld||map)for(const auto& material:materials) {
         const auto policy=ClassifyMaterial(material.name,material.diffuse_texname,!material.diffuse_texname.empty(),map);
         kinds.push_back(collision::ClassifyCollisionMaterial(material.name,material.diffuse_texname,
                                                             policy.layer==MaterialLayer::DECAL));
+        std::string name=material.name+material.diffuse_texname;
+        std::transform(name.begin(),name.end(),name.begin(),[](unsigned char c){return char(std::tolower(c));});
+        conifer.push_back(name.find("conifer")!=std::string::npos);
     }
-    struct Tree {glm::dvec3 base{0};double height=0,width=0;};
-    std::map<std::tuple<long long,long long,long long,long long>,Tree> trees;
+    struct Tree {glm::dvec3 base{0};double height=0,width=0;bool conifer=false;};
+    std::map<std::tuple<long long,long long,long long,long long>,Tree> treeMap;
     for(const auto& shape:shapes) {
         // tinyobj names each shape after its "o"/"g" line.
         PreparedModel::Piece* piece=nullptr;
@@ -105,57 +115,92 @@ PreparedModel PrepareModel(const std::string& path,bool map,collision::Collision
                 auto index=shape.mesh.indices[offset+corner];
                 Vertex& v=triangle[corner];
                 v.position=glm::vec3(attributes.vertices[3*index.vertex_index],attributes.vertices[3*index.vertex_index+1],attributes.vertices[3*index.vertex_index+2]);
-                low=glm::min(low,v.position);high=glm::max(high,v.position);
                 v.normal=glm::vec3(0);
                 if(index.normal_index>=0)v.normal=glm::vec3(attributes.normals[3*index.normal_index],attributes.normals[3*index.normal_index+1],attributes.normals[3*index.normal_index+2]);
                 v.uv=index.texcoord_index<0?glm::vec2(0):glm::vec2(attributes.texcoords[2*index.texcoord_index],attributes.texcoords[2*index.texcoord_index+1]);
             }
             glm::vec3 normal=glm::cross(triangle[1].position-triangle[0].position,triangle[2].position-triangle[0].position);
             normal=glm::dot(normal,normal)>1e-12f?glm::normalize(normal):glm::vec3(0,1,0);
-            if(physicalWorld) {
-                auto kind=id>=0&&size_t(id)<kinds.size()?kinds[id]:collision::GeometryKind::Solid;
-                // CONCRETE also appears in buildings: only a horizontal apron
-                // at the map's ground level is support, not an elevated roof.
-                if(kind==collision::GeometryKind::Solid&&id>=0&&size_t(id)<materials.size()&&
-                   materials[id].name.compare(0,8,"CONCRETE")==0&&std::abs(normal.y)>.95f&&
-                   std::abs(triangle[0].position.y)<.05f&&std::abs(triangle[1].position.y)<.05f&&
-                   std::abs(triangle[2].position.y)<.05f)kind=collision::GeometryKind::Ground;
-                if(kind==collision::GeometryKind::Tree) {
-                    // Each triangle of an OSM tree billboard spans the quad's
-                    // bounds. Crossed quads share a center and become one proxy.
-                    const glm::dvec3 low=glm::min(glm::dvec3(triangle[0].position),glm::min(glm::dvec3(triangle[1].position),glm::dvec3(triangle[2].position)));
-                    const glm::dvec3 high=glm::max(glm::dvec3(triangle[0].position),glm::max(glm::dvec3(triangle[1].position),glm::dvec3(triangle[2].position)));
-                    const auto center=(low+high)*.5;
-                    const double height=high.y-low.y,width=std::max(high.x-low.x,high.z-low.z);
-                    if(height>.1&&width>.1) {
-                        const auto key=std::make_tuple(std::llround(center.x*10),std::llround(center.z*10),
-                                                      std::llround(low.y*10),std::llround(height*10));
-                        auto& tree=trees[key];tree.base=glm::dvec3(center.x,low.y,center.z);
-                        tree.height=std::max(tree.height,height);tree.width=std::max(tree.width,width);
-                    }
-                } else if(kind!=collision::GeometryKind::Ignore) {
-                    collision::WorldTriangle face;
-                    face.a=triangle[0].position;face.b=triangle[1].position;face.c=triangle[2].position;
-                    face.surface=kind==collision::GeometryKind::Ground?collision::Surface::Ground:
-                                 kind==collision::GeometryKind::Water?collision::Surface::Water:collision::Surface::Solid;
-                    physical.push_back(face);
+            const auto kind=id>=0&&size_t(id)<kinds.size()?kinds[id]:collision::GeometryKind::Solid;
+            if(kind==collision::GeometryKind::Tree) {
+                // Each triangle of an OSM tree billboard spans the quad's
+                // bounds. Crossed quads share a center and become one tree,
+                // used both for the collision proxy and the 3D instance.
+                const glm::dvec3 low=glm::min(glm::dvec3(triangle[0].position),glm::min(glm::dvec3(triangle[1].position),glm::dvec3(triangle[2].position)));
+                const glm::dvec3 high=glm::max(glm::dvec3(triangle[0].position),glm::max(glm::dvec3(triangle[1].position),glm::dvec3(triangle[2].position)));
+                const auto center=(low+high)*.5;
+                const double height=high.y-low.y,width=std::max(high.x-low.x,high.z-low.z);
+                // AI-assisted (docs/map-edges.md): a tree is kept or dropped
+                // whole, by its centre, never cut at the edge of the map.
+                if(clip&&!clip->Contains(glm::vec3(center))) {offset+=3;continue;}
+                if(height>.1&&width>.1) {
+                    const auto key=std::make_tuple(std::llround(center.x*10),std::llround(center.z*10),
+                                                  std::llround(low.y*10),std::llround(height*10));
+                    auto& tree=treeMap[key];tree.base=glm::dvec3(center.x,low.y,center.z);
+                    tree.height=std::max(tree.height,height);tree.width=std::max(tree.width,width);
+                    tree.conifer=size_t(id)<conifer.size()&&conifer[id];
                 }
+                if(map) {offset+=3;continue;}   // Drawn by TreeRenderer, not as a billboard.
             }
-            // Repeating textures are invariant under a shared integer UV shift.
-            // Keep the original span/derivatives while avoiding huge world UVs.
-            if(id>=0 && size_t(id)<materials.size() && !materials[id].diffuse_texopt.clamp) {
-                const glm::vec2 origin(std::floor(triangle[0].uv.x),std::floor(triangle[0].uv.y));
-                for(auto& v:triangle)v.uv-=origin;
+            // AI-assisted (docs/map-edges.md): cut the triangle at the edge of
+            // the map's ground; parts outside are dropped (Sutherland-Hodgman).
+            std::vector<mapclip::Vertex> kept;
+            {
+                mapclip::Vertex source[3];
+                for(int corner=0;corner<3;++corner)
+                    source[corner]={triangle[corner].position,triangle[corner].normal,triangle[corner].uv};
+                if(clip)mapclip::ClipTriangle(source,*clip,kept);
+                else kept.assign(source,source+3);
             }
-            for(auto& v:triangle) {if(glm::dot(v.normal,v.normal)<1e-12f)v.normal=normal;grouped[id].push_back(v);}
+            for(size_t first=0;first+2<kept.size();first+=3) {
+                Vertex part[3];
+                for(int corner=0;corner<3;++corner) {
+                    const auto& v=kept[first+corner];
+                    part[corner].position=v.position;part[corner].normal=v.normal;part[corner].uv=v.uv;
+                    low=glm::min(low,v.position);high=glm::max(high,v.position);
+                }
+                if(physicalWorld) {
+                    auto physicalKind=kind;
+                    // CONCRETE also appears in buildings: only a horizontal apron
+                    // at the map's ground level is support, not an elevated roof.
+                    if(kind==collision::GeometryKind::Solid&&id>=0&&size_t(id)<materials.size()&&
+                       materials[id].name.compare(0,8,"CONCRETE")==0&&std::abs(normal.y)>.95f&&
+                       std::abs(part[0].position.y)<.05f&&std::abs(part[1].position.y)<.05f&&
+                       std::abs(part[2].position.y)<.05f)physicalKind=collision::GeometryKind::Ground;
+                    // Trees collide through the proxy appended after the loop.
+                    if(physicalKind!=collision::GeometryKind::Tree&&physicalKind!=collision::GeometryKind::Ignore) {
+                        collision::WorldTriangle face;
+                        face.a=part[0].position;face.b=part[1].position;face.c=part[2].position;
+                        face.surface=physicalKind==collision::GeometryKind::Ground?collision::Surface::Ground:
+                                     physicalKind==collision::GeometryKind::Water?collision::Surface::Water:collision::Surface::Solid;
+                        physical.push_back(face);
+                    }
+                }
+                // Repeating textures are invariant under a shared integer UV shift.
+                // Keep the original span/derivatives while avoiding huge world UVs.
+                if(id>=0 && size_t(id)<materials.size() && !materials[id].diffuse_texopt.clamp) {
+                    const glm::vec2 origin(std::floor(part[0].uv.x),std::floor(part[0].uv.y));
+                    for(auto& v:part)v.uv-=origin;
+                }
+                for(auto& v:part) {if(glm::dot(v.normal,v.normal)<1e-12f)v.normal=normal;grouped[id].push_back(v);}
+            }
             offset+=3;
         }
     }
     if(physicalWorld) {
-        for(const auto& entry:trees)collision::AppendTreeProxy(physical,entry.second.base,entry.second.height,entry.second.width);
+        for(const auto& entry:treeMap)collision::AppendTreeProxy(physical,entry.second.base,entry.second.height,entry.second.width);
         physicalWorld->AddChunk(path,std::move(physical));
     }
-    if(result.grouped.empty())throw std::runtime_error("Empty OBJ: "+path);
+    if(map)for(const auto& entry:treeMap) {
+        trees::Tree tree;
+        tree.base=glm::vec3(entry.second.base);
+        tree.height=float(entry.second.height);tree.width=float(entry.second.width);
+        tree.kind=entry.second.conifer?trees::Kind::Conifer:trees::Kind::Broadleaf;
+        result.trees.push_back(tree);
+    }
+    // A map chunk may lie entirely outside the ground (a power line leaving
+    // the extract): it is empty after clipping and simply skipped by LoadMap.
+    if(result.grouped.empty()&&!clip)throw std::runtime_error("Empty OBJ: "+path);
     if(!missing.empty())throw std::runtime_error(path+": no object named "+missing.front());
     return result;
 }
@@ -196,8 +241,12 @@ void ModelRenderer::Upload(std::map<int,std::vector<RenderVertex>>& grouped,cons
             batch.material.clamp=m.diffuse_texopt.clamp;
             if(!m.diffuse_texname.empty())batch.material.texture=LoadTexture(Join(base,m.diffuse_texname),callbacks);
             batch.material.policy=ClassifyMaterial(m.name,m.diffuse_texname,batch.material.texture!=0,map);
+            const auto detail=DetailFor(batch.material.policy.detail);
+            if(detail.image)batch.material.detailTexture=LoadTexture(std::string("../../data/")+detail.image,callbacks);
         } else {
             batch.material.policy=ClassifyMaterial("","",false,map);
+            const auto detail=DetailFor(batch.material.policy.detail);
+            if(detail.image)batch.material.detailTexture=LoadTexture(std::string("../../data/")+detail.image,callbacks);
         }
         UploadBatch(group.second,batch);
         if(callbacks.pump)callbacks.pump();
@@ -221,16 +270,18 @@ void ModelRenderer::UploadBatch(const std::vector<RenderVertex>& vertices,Render
 }
 
 RenderModel ModelRenderer::Load(const std::string& path,bool map,collision::CollisionWorld* physicalWorld,
-                                const LoadCallbacks& callbacks) {
-    auto prepared=RunLoadCpu(callbacks,[&](){return PrepareModel(path,map,physicalWorld);});
+                                const LoadCallbacks& callbacks,std::vector<trees::Tree>* treesOut,
+                                const mapclip::Rect* clip) {
+    auto prepared=RunLoadCpu(callbacks,[&](){return PrepareModel(path,map,physicalWorld,{},clip);});
     RenderModel result;result.min=prepared.min;result.max=prepared.max;
     try {
         Upload(prepared.grouped,prepared.materials,Directory(path),map,callbacks,result);
-        if(result.batches.empty())throw std::runtime_error("Empty OBJ: "+path);
+        if(result.batches.empty()&&!clip)throw std::runtime_error("Empty OBJ: "+path);
     } catch(...) {
         glBindVertexArray(0);glBindBuffer(GL_ARRAY_BUFFER,0);
         Release(result);throw;
     }
+    if(treesOut)*treesOut=std::move(prepared.trees);
     return result;
 }
 
@@ -283,6 +334,8 @@ RenderModel ModelRenderer::CreateDisc(float radius,int segments,const glm::vec3&
     auto& batch=result.batches.back();
     batch.material.diffuse=color;
     batch.material.policy=ClassifyMaterial("","",false,false);
+    const auto detail=DetailFor(batch.material.policy.detail);
+    if(detail.image)batch.material.detailTexture=LoadTexture(std::string("../../data/")+detail.image,{});
     UploadBatch(vertices,batch);
     glBindVertexArray(0);
     return result;
@@ -309,7 +362,8 @@ std::vector<std::string> MapFiles(const std::string& manifest) {
 }
 std::size_t ModelRenderer::CountMapChunks(const std::string& manifest) {return MapFiles(manifest).size();}
 std::vector<MapChunk> ModelRenderer::LoadMap(const std::string& manifest,const std::function<void(size_t)>& progress,
-                                          collision::CollisionWorld* physicalWorld,const LoadCallbacks& callbacks) {
+                                          collision::CollisionWorld* physicalWorld,const LoadCallbacks& callbacks,
+                                          const mapclip::Rect* clip) {
     const auto files=MapFiles(manifest);
     std::vector<MapChunk> result;
     result.reserve(files.size());
@@ -317,10 +371,13 @@ std::vector<MapChunk> ModelRenderer::LoadMap(const std::string& manifest,const s
         if(callbacks.progress)callbacks.progress(LoadProgress("Cenario",0,files.size()));
         for(const auto& file:files) {
             MapChunk chunk;chunk.file=file;
-            chunk.model=Load(Join(Directory(manifest),file),true,physicalWorld,callbacks);
+            chunk.model=Load(Join(Directory(manifest),file),true,physicalWorld,callbacks,&chunk.trees,clip);
             chunk.min=chunk.model.min;chunk.max=chunk.model.max;
-            try {result.push_back(std::move(chunk));}
-            catch(...) {Release(chunk.model);throw;}
+            // Entirely outside the ground after clipping (docs/map-edges.md).
+            if(!chunk.model.batches.empty()||!chunk.trees.empty()) {
+                try {result.push_back(std::move(chunk));}
+                catch(...) {Release(chunk.model);throw;}
+            }
             std::printf("Map chunk %zu: %s\n",result.size(),file.c_str());std::fflush(stdout);
             if(progress)progress(result.size());
             if(callbacks.progress)callbacks.progress(LoadProgress("Cenario",result.size(),files.size()));
@@ -342,7 +399,10 @@ void ModelRenderer::SetProgram(GLuint program) {
     cameraUniform=glGetUniformLocation(program,"camera_position");
     proceduralUniform=glGetUniformLocation(program,"procedural_surface");
     alphaCutoffUniform=glGetUniformLocation(program,"alpha_cutoff");
-    windStrengthUniform=glGetUniformLocation(program,"wind_strength");
+    detailKindUniform=glGetUniformLocation(program,"detail_kind");
+    detailTextureUniform=glGetUniformLocation(program,"detail_texture");
+    detailTileUniform=glGetUniformLocation(program,"detail_tile");
+    detailStrengthUniform=glGetUniformLocation(program,"detail_strength");
     windTimeUniform=glGetUniformLocation(program,"wind_time");
     windDirectionUniform=glGetUniformLocation(program,"wind_direction");
     windAmplitudeUniform=glGetUniformLocation(program,"wind_amplitude");
@@ -364,14 +424,12 @@ void ModelRenderer::SetProgram(GLuint program) {
     }
 }
 
-void ModelRenderer::Draw(const RenderModel& model,const glm::mat4& transform,const glm::vec3& camera,RenderPass pass,
-                         int depthBias,float alpha) {
-    glUniformMatrix4fv(modelUniform,1,GL_FALSE,glm::value_ptr(transform));
+void ModelRenderer::SetFrameUniforms(const glm::vec3& camera,RenderPass pass) {
     glUniform3fv(cameraUniform,1,glm::value_ptr(camera));
     glUniform1f(alphaCutoffUniform,pass==RenderPass::Solid?.2f:.001f);
-    glUniform1i(textureUniform,0);glActiveTexture(GL_TEXTURE0);
-    // AI-assisted wind (docs/wind.md): parameters shared by every batch;
-    // wind_strength below switches it on only for tree materials.
+    glUniform1i(textureUniform,0);glUniform1i(detailTextureUniform,1);glActiveTexture(GL_TEXTURE0);
+    // AI-assisted wind (docs/wind.md): only the tree shader declares these
+    // uniforms; in the main program their locations are -1 and nothing is set.
     glUniform1f(windTimeUniform,windTime);
     glUniform2f(windDirectionUniform,wind.direction.x,wind.direction.y);
     glUniform1f(windAmplitudeUniform,wind.amplitude);
@@ -379,6 +437,31 @@ void ModelRenderer::Draw(const RenderModel& model,const glm::mat4& transform,con
     glUniform1f(windWavenumberUniform,wind.wavenumber);
     glUniform1f(windFlutterUniform,wind.flutter);
     glUniform1f(windFlutterFrequencyUniform,wind.flutterFrequency);
+}
+
+void ModelRenderer::SetMaterialUniforms(const RenderMaterial& material,float alpha) {
+    glUniform3fv(colorUniform,1,glm::value_ptr(material.diffuse));
+    glUniform1f(opacityUniform,material.opacity*alpha);
+    glUniform1i(hasTextureUniform,material.texture!=0);
+    glUniform1i(proceduralUniform,static_cast<int>(material.policy.procedural));
+    // AI-assisted (docs/surface-detail.md): second image on texture unit 1.
+    const bool detail=material.detailTexture!=0;
+    glUniform1i(detailKindUniform,detail?static_cast<int>(material.policy.detail):0);
+    if(detail) {
+        const auto spec=DetailFor(material.policy.detail);
+        glUniform1f(detailTileUniform,spec.tileMeters);
+        glUniform1f(detailStrengthUniform,spec.strength);
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D,material.detailTexture);glBindSampler(1,samplers[0]);
+        glActiveTexture(GL_TEXTURE0);
+    }
+    glBindTexture(GL_TEXTURE_2D,material.texture);glBindSampler(0,samplers[material.clamp?1:0]);
+}
+
+void ModelRenderer::Draw(const RenderModel& model,const glm::mat4& transform,const glm::vec3& camera,RenderPass pass,
+                         int depthBias,float alpha) {
+    glUniformMatrix4fv(modelUniform,1,GL_FALSE,glm::value_ptr(transform));
+    SetFrameUniforms(camera,pass);
     std::vector<const RenderBatch*> batches;
     for(const auto& batch:model.batches) {
         const RenderPass batchPass=batch.material.policy.layer==MaterialLayer::DECAL?RenderPass::Decal:
@@ -393,12 +476,7 @@ void ModelRenderer::Draw(const RenderModel& model,const glm::mat4& transform,con
     });
     for(const auto* batch:batches) {
         const auto& material=batch->material;
-        glUniform3fv(colorUniform,1,glm::value_ptr(material.diffuse));
-        glUniform1f(opacityUniform,material.opacity*alpha);
-        glUniform1i(hasTextureUniform,material.texture!=0);
-        glUniform1i(proceduralUniform,static_cast<int>(material.policy.procedural));
-        glUniform1f(windStrengthUniform,material.policy.sway?1.0f:0.0f);
-        glBindTexture(GL_TEXTURE_2D,material.texture);glBindSampler(0,samplers[material.clamp?1:0]);
+        SetMaterialUniforms(material,alpha);
         if(pass==RenderPass::Solid) {
             // AI-assisted: coplanar layers. glPolygonOffset works in window-depth
             // steps, so the separation holds at any distance (a fixed vertical
@@ -420,9 +498,38 @@ void ModelRenderer::Draw(const RenderModel& model,const glm::mat4& transform,con
     glBindVertexArray(0);
 }
 
+void ModelRenderer::DrawInstanced(const RenderModel& model,GLuint instanceBuffer,std::size_t first,std::size_t count,
+                                  const glm::vec3& camera) {
+    if(count==0)return;
+    SetFrameUniforms(camera,RenderPass::Solid);
+    glBindBuffer(GL_ARRAY_BUFFER,instanceBuffer);
+    for(const auto& batch:model.batches) {
+        if(batch.material.policy.layer==MaterialLayer::DECAL||batch.material.opacity<.999f)continue;
+        SetMaterialUniforms(batch.material,1.0f);
+        glBindVertexArray(batch.vao);
+        // A mat4 attribute takes four vec4 locations (3, 4, 5 and 6), one per
+        // column. Divisor 1: the attribute advances once per instance, not
+        // once per vertex, so every vertex of a tree reads the same matrix.
+        for(GLuint column=0;column<4;++column) {
+            const GLuint location=3+column;
+            glEnableVertexAttribArray(location);
+            glVertexAttribPointer(location,4,GL_FLOAT,GL_FALSE,sizeof(glm::mat4),
+                reinterpret_cast<void*>(first*sizeof(glm::mat4)+column*sizeof(glm::vec4)));
+            glVertexAttribDivisor(location,1);
+        }
+        glDrawArraysInstanced(GL_TRIANGLES,0,batch.count,GLsizei(count));
+    }
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER,0);
+}
+
 bool ModelRenderer::Visible(const MapChunk& chunk,const glm::mat4& matrix) const {
+    return VisibleBox(chunk.min,chunk.max,matrix);
+}
+
+bool ModelRenderer::VisibleBox(const glm::vec3& low,const glm::vec3& high,const glm::mat4& matrix) {
     glm::vec4 corners[8];
-    for(int i=0;i<8;++i)corners[i]=matrix*glm::vec4(i&1?chunk.max.x:chunk.min.x,i&2?chunk.max.y:chunk.min.y,i&4?chunk.max.z:chunk.min.z,1);
+    for(int i=0;i<8;++i)corners[i]=matrix*glm::vec4(i&1?high.x:low.x,i&2?high.y:low.y,i&4?high.z:low.z,1);
     for(int axis=0;axis<3;++axis)for(int sign:{-1,1}) {
         bool outside=true;
         for(const auto& c:corners)if(sign*c[axis]<=c.w){outside=false;break;}

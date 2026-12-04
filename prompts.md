@@ -1,5 +1,59 @@
 ## File used to store ai prompts
 
+50. Claude Code (2026-12-03): "vamos criar só uma pra resolver os 4 problemas
+    q temos ent, arvores, artefatos fora do "mapa", link estatico e objetos sem
+    imagem"; "Sim, objetos sem imagem". O monomotor (0 de 11 materiais com
+    imagem e sem UVs) e parte do A320 apareciam com cor lisa. Aplicar imagens ja
+    existentes no repositorio por mapeamento triplanar no espaco do modelo,
+    escolhidas pelo nome do material (metal, pintura, plastico, tecido, piso),
+    normalizadas pela media da imagem para manter a cor Kd; detalhe fraco sobre
+    a casca externa do A320 (moldura e teto da cabine) e sobre o painel
+    superior. Depois: "n tem como a a320 ser toda do material mais escuro, ta
+    meio estranho do nada uma parte mais clara e luminosa. e o monomotor ja era
+    azul e vermelho? ele ta com um aspecto de sujo, n tem como ser uma textura
+    mais lisa?": Kd de white/Exterior_white do A320 igualado ao tom da
+    fuselagem e pintura trocada por placas de chapa limpas em contraste baixo.
+    Gerados com IA: docs/surface-detail.md; ajustes em MaterialPolicy.*,
+    ModelRenderer.*, shader_fragment.glsl, shader_vertex.glsl,
+    tree_vertex.glsl, RenderInspection.cpp, tests/MaterialPolicyTest.cpp,
+    CMakeLists.txt, data/aircraft/aircraft.mtl e data/aircraft/PROVENANCE.md.
+
+49. Claude Code (2026-12-03): "depois vamos resolver essa parte das arvores q
+    é importante mesmo e q tem alguns artefatos indo para fora do mapa,
+    estradas indo pra mais longe doq deviam, postes de luz, etc."; "Artefatos
+    do mapa". O OSM2World exporta ruas, trilhos e linhas de transmissao
+    inteiras, que passavam ate 26 km da borda do chao. Recortar cada
+    triangulo do mapa no retangulo do chao de base ao carregar
+    (Sutherland-Hodgman, com interpolacao de normal e UV), descartar o que fica
+    fora e manter arvores inteiras pelo centro; desenho e colisao usam o
+    resultado. Gerados com IA: MapClip.*, tests/MapClipTest.cpp e
+    docs/map-edges.md; ajustes em ModelRenderer.*, GameScene.cpp,
+    RenderInspection.cpp e CMakeLists.txt.
+
+48. Claude Code (2026-12-03): "vamos criar só uma pra resolver os 4 problemas
+    q temos ent, arvores, artefatos fora do "mapa", link estatico e objetos sem
+    imagem"; "Árvores"; escolha "Gerar por script" para a origem da malha 3D.
+    Substituir os 166 761 retangulos de arvore do mapa por instancias de duas
+    malhas 3D geradas (folhosa e conifera, ~350-400 triangulos), com matriz
+    Model por arvore (Matrix_Translate * Matrix_Rotate_Y * Matrix_Scale),
+    desenho instanciado (glDrawArraysInstanced) e nivel de detalhe: 3D ate
+    500 m, retangulos originais alem disso. Vento movido para o shader das
+    arvores; colisao inalterada. Gerados com IA: data/trees/tools/
+    generate_trees.py e seus arquivos (data/trees/*.obj, trees.mtl, texturas),
+    TreeField.*, TreeRenderer.*, tree_vertex.glsl, tests/TreeFieldTest.cpp,
+    docs/trees.md; ajustes em ModelRenderer.*, GameScene.*, MaterialPolicy.*,
+    shader_vertex.glsl, RenderInspection.cpp, CMakeLists.txt,
+    tests/MaterialPolicyTest.cpp, docs/wind.md e data/ASSETS.md.
+
+47. Claude Code (2026-12-03): "vamos criar uma branch antes de mexer no codigo.
+    vamos criar só uma pra resolver os 4 problemas q temos ent, arvores,
+    artefatos fora do "mapa", link estatico e objetos sem imagem"; "Link
+    estático". Com GCC do MSYS2 (UCRT64), o main.exe dependia de
+    libstdc++-6.dll, libgcc_s_seh-1.dll e libwinpthread-1.dll e nao abria fora
+    do MSYS2. Ligar o runtime do GCC estaticamente (-static, so com MinGW) no
+    CMakeLists.txt; verificado com objdump (so DLLs do Windows), smoke test com
+    PATH sem o MSYS2 e os 24 testes do CTest. Gerado com IA: CMakeLists.txt.
+
 46. Claude Code (2026-11-24): "Sua alteração fez a héliee rotacionar de acordo
     com o throttle e acompanhar o movimento do avião. Ademais o disco também vai
     aparecendo a medida que a o throttle fica bem alto. No entanto, a hélice

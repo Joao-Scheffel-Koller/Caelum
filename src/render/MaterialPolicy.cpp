@@ -1,6 +1,7 @@
 #include "render/MaterialPolicy.hpp"
 #include <algorithm>
 #include <cctype>
+#include <initializer_list>
 
 namespace {
 std::string Lower(std::string value) {
@@ -57,12 +58,25 @@ bool IsOverlayImage(const std::string& path) {
 }
 }
 
+DetailTexture DetailFor(SurfaceDetail detail) {
+    switch(detail) {
+    // Images already in the repository, chosen for their contrast (standard
+    // deviation of the grey level): flat images would not show any detail.
+    // Painted surfaces: clean sheet-metal panels with thin seams (not grime).
+    case SurfaceDetail::METAL:  return {"rio/chunks/textures/783c3ecc890c_Metal002_Color.jpg",.6f,.45f};
+    case SurfaceDetail::PAINTED:return {"aircraft/textures/panel_bumb.png",1.2f,.3f};
+    case SurfaceDetail::PLASTIC:return {"aircraft/textures/leather07_roughness_4k.jpg",.35f,.7f};
+    case SurfaceDetail::FABRIC: return {"aircraft/textures/Fabric_Demin_diffuse.png",.25f,.8f};
+    case SurfaceDetail::FLOOR:  return {"aircraft/textures/panel_bumb.png",1.0f,.6f};
+    case SurfaceDetail::LIVERY: return {"rio/chunks/textures/783c3ecc890c_Metal002_Color.jpg",1.5f,.35f};
+    default:                    return {nullptr,1.0f,0.0f};
+    }
+}
+
 MaterialPolicy ClassifyMaterial(const std::string& originalName,const std::string& diffusePath,
                                bool hasImage,bool isMap) {
     const std::string name=Lower(originalName),path=Lower(diffusePath);
     MaterialPolicy policy;
-    // Tree billboards: texture v runs from 0 (base) to 1 (top), used as height.
-    policy.sway=isMap && (Contains(name,"tree")||Contains(path,"tree"));
     if(isMap && !IsCutoutGeometry(name,path)) {
         // OSM2World names generated texture layers MAT_<material>_<layer>.
         // All observed layer 1 images are alpha overlays; layer 0 remains base.
@@ -74,8 +88,35 @@ MaterialPolicy ClassifyMaterial(const std::string& originalName,const std::strin
         if(policy.layer==MaterialLayer::BASE)policy.depth=GroundPriority(name);
     }
 
+    // AI-assisted (docs/surface-detail.md): plain aircraft materials get an
+    // image chosen by what the material is, projected along the model axes.
+    // Seen from the cockpit, the windshield frame and ceiling are the A320's
+    // outer skin, whose UVs there fall on a flat grey area of the livery image.
+    // A faint metal detail goes over the whole skin (inside and out); outside,
+    // the livery image stays dominant. The overhead panel's margins get grain.
+    if(hasImage&&!isMap&&Contains(name,"exterior")) {
+        policy.detail=SurfaceDetail::LIVERY;
+        return policy;
+    }
+    if(hasImage&&!isMap&&Contains(name,"cockpit_above")) {
+        policy.detail=SurfaceDetail::PLASTIC;
+        return policy;
+    }
+    if(!hasImage&&!isMap) {
+        const auto any=[&](std::initializer_list<const char*> tokens) {
+            for(const char* token:tokens)if(Contains(name,token))return true;
+            return false;
+        };
+        if(any({"seat","leather","foam","fabric","upholster","cushion"}))policy.detail=SurfaceDetail::FABRIC;
+        else if(any({"floor","carpet"}))policy.detail=SurfaceDetail::FLOOR;
+        else if(any({"metal","steel","alumin","chrome","propeller"}))policy.detail=SurfaceDetail::METAL;
+        else if(any({"exterior","fuselage","fueslarge","door","wing","tail","white","red","cyan","blue",
+                     "grey","gray","yellow","green"}))policy.detail=SurfaceDetail::PAINTED;
+        else policy.detail=SurfaceDetail::PLASTIC;
+        return policy;
+    }
     // Preserve supplied images; procedural fallback only fills genuinely plain
-    // materials. The shader should multiply this surface detail by imported Kd.
+    // map materials. The shader multiplies this surface detail by imported Kd.
     if(!hasImage) {
         if(Contains(name,"marking")||Contains(name,"paint"))
             policy.procedural=ProceduralSurface::PAINT;
