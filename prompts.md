@@ -1,5 +1,20 @@
 ## File used to store ai prompts
 
+55. Claude Code (2026-12-05): "Muito bom! Sigamos com algumas alterações.
+    Notei que uma pontinha dos asentos do monomotor está atravaessando a
+    janela da cabine (i.e. no assento esquerdo, a ponta esquerda e no direito
+    a ponta direita). De que formas poderíamos corrigir isso? Movemos um pouco
+    o assento para o centro? Ou reduzimos o assento? Ou alguma outra forma?";
+    "façamos isso então. Edite o .obj dos assentos, chanfrando a ponta de cima
+    deles para acompanhar a janela conforme você sugeriu." A parede da cabine
+    se inclina para dentro acima dos assentos e a quina de cima de cada
+    encosto (caixa reta ate |Z| 0,51) atravessava a janela em 10,7 cm.
+    Chanfro: os 2 vertices de cima do lado da janela de cada encosto foram
+    para |Z| 0,37, com as normais recalculadas. Ajustes com IA em
+    data/light_aircraft/aircraft.obj, data/light_aircraft/tools/convert_asset.py
+    (parametro outer_top), tests/PilotFitTest.cpp (CheckLightSeats) e
+    docs/pilot.md.
+
 54. Claude Code (2026-12-05): "deixemos isso de lado por ora. Vamos fazer
     outras alterações agora. Eu notei que, quando em solo, o avião se
     movimenta com extrema facilidade da direita para a esquerda ou vice
