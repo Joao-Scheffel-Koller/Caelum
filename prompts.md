@@ -1,5 +1,23 @@
 ## File used to store ai prompts
 
+51. Claude Code (2026-12-05): "É possível ainda voltar a ter árvores como elas
+    eram exatamente no passado (ainda mantendo o movimento de vbento sobre
+    elas)?"; "Minha ideia era voltar a exatamente como era feito no passado mas
+    sem reverter commit, porque depois disso fizemos muitas alterações
+    importantes no código. Você poderia fazer isso por mim? Adicione esse
+    prompt no prompts.md do trabalho". As malhas 3D instanciadas (entrada 48)
+    deixavam o jogo pesado. Voltar as arvores aos dois retangulos cruzados
+    originais do OSM2World, desenhados junto com cada chunk do mapa, sem
+    `git revert` (o recorte da borda do mapa, entrada 49, foi feito em cima do
+    codigo das arvores 3D): os billboards voltam para os lotes do chunk, sem
+    serem cortados na borda (a arvore continua ficando ou saindo inteira pelo
+    centro); o vento volta ao shader_vertex.glsl com wind_strength por
+    material (MaterialPolicy::sway, altura pela coordenada v da textura); o
+    GameScene nao carrega nem desenha mais o TreeRenderer, que fica no projeto
+    desligado. Colisao inalterada. Ajustes com IA em ModelRenderer.*,
+    MaterialPolicy.*, GameScene.*, shader_vertex.glsl,
+    tests/MaterialPolicyTest.cpp, docs/trees.md e docs/wind.md.
+
 50. Claude Code (2026-12-03): "vamos criar só uma pra resolver os 4 problemas
     q temos ent, arvores, artefatos fora do "mapa", link estatico e objetos sem
     imagem"; "Sim, objetos sem imagem". O monomotor (0 de 11 materiais com

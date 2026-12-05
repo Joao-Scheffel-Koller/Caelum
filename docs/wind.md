@@ -2,12 +2,12 @@
 
 Implementação realizada com auxílio de IA (ver `prompts.md`).
 
-> **Atualização (branch `final-fixes`, `docs/trees.md`):** as árvores deixaram
-> de ser retângulos e viraram instâncias de malhas 3D. A fórmula do vento abaixo
-> continua a mesma, mas agora roda em `src/render/shaders/tree_vertex.glsl`, e a
-> altura usada para dobrar a árvore é o `y` do vértice na árvore unitária (0 na
-> base, 1 no topo), não mais a coordenada `v` da textura. O "interruptor"
-> `wind_strength` da seção 8 não existe mais: só o shader das árvores tem vento.
+> **Atualização (branch `trees`, `prompts.md` entrada 51):** as árvores voltaram
+> a ser os dois retângulos cruzados do mapa, então este documento vale de novo
+> como está: o vento roda em `src/render/shaders/shader_vertex.glsl`, ligado por
+> `wind_strength` só nos materiais de árvore, e a altura é a coordenada `v` da
+> textura. (Durante a branch `final-fixes` a mesma fórmula rodava em
+> `tree_vertex.glsl`, sobre as árvores 3D, que hoje estão desligadas.)
 
 Este documento explica como as árvores do mapa balançam com o vento, item
 prometido no `SPEC.md` em "Animações baseadas no tempo (Δt)".

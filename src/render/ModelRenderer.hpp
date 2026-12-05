@@ -47,8 +47,8 @@ struct MapChunk {
 class ModelRenderer {
 public:
     ~ModelRenderer();
-    // For a map OBJ, tree billboards are left out of the model and returned in
-    // *treesOut (when given) as instances for TreeRenderer (docs/trees.md).
+    // For a map OBJ, tree billboards stay in the model (drawn with the wind) and
+    // are also listed in *treesOut (when given) for TreeRenderer (docs/trees.md).
     // With clip, the map is cut at that rectangle (docs/map-edges.md) and an
     // OBJ left empty returns a model without batches instead of throwing.
     RenderModel Load(const std::string& path,bool map=false,collision::CollisionWorld* physicalWorld=nullptr,
@@ -81,7 +81,7 @@ public:
     bool Visible(const MapChunk& chunk,const glm::mat4& viewProjection) const;
     // Does an axis-aligned box intersect the view frustum? (-w <= x,y,z <= w)
     static bool VisibleBox(const glm::vec3& low,const glm::vec3& high,const glm::mat4& viewProjection);
-    // Wind state used by the next Draw calls (tree shader only).
+    // Wind state used by the next Draw calls (sway materials only).
     void SetWind(const WindParameters& parameters,float time) {wind=parameters;windTime=time;}
     void Release(RenderModel& model);
 private:
@@ -91,7 +91,7 @@ private:
           textureUniform=-1, hasTextureUniform=-1, cameraUniform=-1,
           proceduralUniform=-1, alphaCutoffUniform=-1,
           detailKindUniform=-1, detailTextureUniform=-1, detailTileUniform=-1, detailStrengthUniform=-1,
-          windTimeUniform=-1, windDirectionUniform=-1,
+          windStrengthUniform=-1, windTimeUniform=-1, windDirectionUniform=-1,
           windAmplitudeUniform=-1, windFrequencyUniform=-1, windWavenumberUniform=-1,
           windFlutterUniform=-1, windFlutterFrequencyUniform=-1;
     WindParameters wind;

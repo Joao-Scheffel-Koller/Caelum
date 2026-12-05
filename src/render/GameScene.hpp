@@ -62,7 +62,9 @@ private:
     aircraftlights::Clock lightClock;
     WindClock windClock;      // AI-assisted: time-based tree sway (docs/wind.md).
     WindParameters wind;
-    TreeRenderer forest;      // AI-assisted: 3D tree instances (docs/trees.md).
+    // AI-assisted (docs/trees.md): 3D tree instances, switched off; the map's
+    // billboards are drawn instead. Never loaded, so it holds no GPU objects.
+    TreeRenderer forest;
     std::string lightProfileId="a320";
     std::vector<MapChunk> chunks;
     collision::CollisionWorld physicalWorld;
