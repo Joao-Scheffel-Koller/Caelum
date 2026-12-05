@@ -78,6 +78,17 @@ fuselagem, asas, cauda e motores. Elas aproximam cápsulas, evitando preencher
 todo o espaço vazio de uma única caixa ao redor da aeronave. Três esferas
 separadas representam o contato do trem de pouso.
 
+**Correção dos motores (branch `trees`, `prompts.md` entrada 53):** as esferas
+dos motores estavam ~4,5 m atrás e ~0,5 m acima das naceles, quase todas sob a
+asa, e a entrada de ar não tinha esfera nenhuma. Medindo a malha, cada nacele
+vai de X = −4,5 a −1,1 (cone de exaustão até −7,5), com centro em Y = −1,975 e
+Z = ±5,745. As esferas agora cobrem de X ≈ −5,9 a −1,1 nesse centro, com raio
+0,9 m, um pouco menor que a nacele (~1,1 m). Com o raio exato, o motor
+encostaria na pista ao inclinar ~6° sobre as rodas principais; com 0,9 m ele
+encosta a ~10,3°, logo acima do limite de rolagem de 10°, que continua sendo a
+regra que vale no pouso. `tests/AircraftContactsTest.cpp` (`EngineVolume`)
+verifica a posição e o ângulo.
+
 O pivô coincide com o renderer: centro dos limites em X/Z e mínimo em Y. O nariz
 local é +X, o eixo vertical é +Y e o lado direito é +Z. Os pontos do trem foram
 aproximados a partir do A320 atual: roda dianteira perto de X=5,5 e principais

@@ -248,9 +248,42 @@ void TailStrike() {
     Check(strike.state==AircraftState::Crashed&&strike.reason==CrashReason::AirframeContact,
           "a 13 deg rotation strikes the tail");
 }
+// AI-assisted (trees branch): the engine spheres sit on the nacelle measured in
+// the mesh (X -6..-1.08, Z +-5.745, centre Y -1.975) and, banked about the
+// outer main wheels, reach the ground only past the 10 deg roll limit.
+double LowestEngine(double degrees) {
+    const double low=-27.425108,high=10.548508,width=high-low;
+    const double wheelZ=.095*(17.178555+17.178679);
+    const double angle=degrees*std::acos(-1.0)/180;
+    // Roll about the line under the +Z main wheel: +Z side goes down.
+    AircraftPose rolled;
+    rolled.up={0,std::cos(angle),std::sin(angle)};
+    rolled.position={0,wheelZ*std::sin(angle),wheelZ-wheelZ*std::cos(angle)};
+    double lowest=std::numeric_limits<double>::max();
+    for(const auto& sphere:Airplane().DebugSpheres(rolled))
+        if(Near(sphere.radius,.0237*width,1e-6)&&!sphere.gear)lowest=std::min(lowest,sphere.center.y-sphere.radius);
+    return lowest;
+}
+void EngineVolume() {
+    const double low=-27.425108,high=10.548508,pivotX=(low+high)*.5,pivotY=-3.342473;
+    int count=0;
+    double front=-1e9,rear=1e9;
+    for(const auto& sphere:Airplane().DebugSpheres(Pose()))
+        if(Near(sphere.radius,.0237*(high-low),1e-6)&&std::abs(sphere.center.z)>4) {
+            ++count;
+            front=std::max(front,sphere.center.x+sphere.radius+pivotX);
+            rear=std::min(rear,sphere.center.x-sphere.radius+pivotX);
+            Check(Near(std::abs(sphere.center.z),5.745,.01)&&Near(sphere.center.y+pivotY,-1.975,.01),
+                  "engine spheres are centred on the nacelle, not behind or above it");
+        }
+    Check(count>=4,"both engines have a chain of spheres");
+    Check(front<=-1.0&&front>-1.3&&rear>=-6.0,"engine spheres span the nacelle, from the inlet to the exhaust cone");
+    Check(LowestEngine(10)>0,"a 10 deg bank on the main wheels keeps the engine off the runway");
+    Check(LowestEngine(11)<0,"an 11 deg bank puts the engine on the runway");
+}
 }
 int main() {
     SupportAndTaxi();Landings();ObstaclesAndSweeps();LifetimeAndGeometry();WheelHazardsAfterSupport();
-    LightAircraftGeometry();TailStrike();
+    LightAircraftGeometry();TailStrike();EngineVolume();
     std::printf("PASS: %d aircraft support, impact and continuous collision checks\n",checks);
 }

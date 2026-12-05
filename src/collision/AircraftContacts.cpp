@@ -172,7 +172,12 @@ void AircraftContacts::Configure(const glm::dvec3& low,const glm::dvec3& high,Ai
     for(double side:{-1.0,1.0}) {
         chain(local(.56,.23,side*.025),local(.45,.31,side*.49),size.x*.018);
         chain(local(.10,.43,side*.025),local(.04,.43,side*.18),size.x*.012);
-        chain(local(.47,.165,side*.16),local(.59,.165,side*.16),size.x*.028);
+        // AI-assisted (trees branch): engine nacelle. The mesh survey puts it at
+        // X -4.5..-1.1 (exhaust cone to -7.5), centre Y -1.975, Z +-5.745; the
+        // old chain (.47..59, .165, .16) sat ~4.5 m behind and ~0.5 m above it.
+        // Radius 0.9 m (nacelle ~1.1 m) keeps the engine-strike bank at ~10.3
+        // deg, just past the 10 deg roll limit, instead of the mesh's ~6 deg.
+        chain(local(.59054,.11851,side*.16721),local(.67007,.11851,side*.16721),size.x*.0237);
     }
     chain(local(.075,.43,0),local(.075,.94,0),size.x*.016);
     const double wheelRadius=size.x*.0065;

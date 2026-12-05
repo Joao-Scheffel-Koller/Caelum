@@ -1,5 +1,17 @@
 ## File used to store ai prompts
 
+53. Claude Code (2026-12-05): "Eu notei que algumas eferas de hitbx do a320 da
+    parte do motor estão um pouco dfeslocadas para trás do motor. Era para ser
+    isso mesmo ou isso é um erro? Se for um erro, corrija-o"; escolha entre as
+    opcoes oferecidas: "Posição certa, ~10° (Recomendado)". Era erro: medindo
+    a malha, as naceles ficam em X -4,5..-1,1 (cone ate -7,5), Y -1,975,
+    Z +-5,745, e as esferas estavam ~4,5 m atras e ~0,5 m acima. Esferas
+    movidas para a nacele com raio 0,9 m (nacele ~1,1 m), para o motor so
+    tocar a pista a ~10,3 graus de inclinacao, logo acima do limite de
+    rolagem de 10 graus (com o raio exato seria ~6). Ajustes com IA em
+    AircraftContacts.cpp, tests/AircraftContactsTest.cpp (EngineVolume) e
+    docs/collisions.md.
+
 52. Claude Code (2026-12-05): "Antes de fazermos qualquer alteração em árvores
     novamente, apesar de estarmos na branch de trees, eu queria dar uma leve
     alterada nos parâmetros de voo. Notei que o jogo está um pouco difícil de
