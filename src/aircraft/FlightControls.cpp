@@ -45,6 +45,16 @@ ControlInput MouseYoke(double x,double y,int width,int height,const ControlTunin
     return input;
 }
 
+ControlInput SmoothYoke(const ControlInput& current,const ControlInput& target,float dt,
+                        const ControlTuning& tuning) {
+    if(!(dt>0.0f)||!std::isfinite(dt))return current;
+    const float step=tuning.yokeRate*dt;
+    ControlInput result;
+    result.pitch=current.pitch+Clamp(target.pitch-current.pitch,-step,step);
+    result.roll=current.roll+Clamp(target.roll-current.roll,-step,step);
+    return result;
+}
+
 glm::vec3 RotateAroundAxis(const glm::vec3& v,const glm::vec3& axis,float angle) {
     // v' = v cos(a) + (k x v) sin(a) + k (k . v)(1 - cos(a))
     const float c=std::cos(angle),s=std::sin(angle);
