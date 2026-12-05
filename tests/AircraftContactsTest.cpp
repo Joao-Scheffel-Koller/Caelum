@@ -74,6 +74,15 @@ void Landings() {
     Check(landed.state==AircraftState::Grounded,"gentle descending wheel contact is a landing");
     Check(Near(landed.position.x,2)&&Near(landed.position.y,0),"landing raises the predicted below-ground pivot while preserving travel");
     Check(landed.gearContacts==3&&landed.velocity.y==0,"landing supplies wheel contacts and cancels only sink speed");
+    // AI-assisted (trees branch): the sink limit is 5 m/s, above the ~3.8 m/s
+    // of a 3 deg approach at ~140 kt.
+    auto firm=Airplane();
+    Check(firm.Resolve(world,Pose(0,1),Pose(2,-.05),{4,-4.5,0},.5).state==AircraftState::Grounded,
+          "a firm 4.5 m/s touchdown (unflared 3 deg approach) is still a landing");
+    auto tooHard=Airplane();
+    const auto slammed=tooHard.Resolve(world,Pose(0,1),Pose(2,-.05),{4,-6,0},.5);
+    Check(slammed.state==AircraftState::Crashed&&slammed.reason==CrashReason::HardLanding,
+          "a 6 m/s touchdown is a hard landing");
     auto hard=Airplane();
     const auto crashed=hard.Resolve(world,Pose(0,4),Pose(2,-1),{4,-10,0},.5);
     Check(crashed.state==AircraftState::Crashed&&crashed.reason==CrashReason::HardLanding,"impact speed is checked before ground response zeros velocity");
@@ -216,9 +225,32 @@ void LightAircraftGeometry() {
     Check(result.state==AircraftState::Crashed&&result.reason==CrashReason::Obstacle,
           "high-wing proxy detects an obstacle at the light aircraft wing tip");
 }
+// AI-assisted (trees branch): pitching the A320 up about its main wheels on the
+// runway only strikes the tail past ~11.9 deg (it was ~9 deg).
+ContactResult RotateOnMainGear(double degrees) {
+    CollisionWorld world;Plane(world);
+    auto aircraft=Airplane();
+    const double low=-27.425108,high=10.548508;
+    const double gear=low+.525*(high-low)-(low+high)*.5;   // Main wheels, ahead of the pivot.
+    const double angle=degrees*std::acos(-1.0)/180;
+    AircraftPose pitched;
+    pitched.forward={std::cos(angle),std::sin(angle),0};
+    pitched.up={-std::sin(angle),std::cos(angle),0};
+    pitched.position={gear-gear*std::cos(angle),-gear*std::sin(angle),0};
+    return aircraft.Resolve(world,Pose(),pitched,{0,0,0},1.0/60);
+}
+void TailStrike() {
+    const auto normal=RotateOnMainGear(7);
+    Check(normal.state!=AircraftState::Crashed,"a normal 7 deg rotation clears the tail");
+    const auto steep=RotateOnMainGear(11);
+    Check(steep.state!=AircraftState::Crashed,"an 11 deg rotation still clears the raised tail cone");
+    const auto strike=RotateOnMainGear(13);
+    Check(strike.state==AircraftState::Crashed&&strike.reason==CrashReason::AirframeContact,
+          "a 13 deg rotation strikes the tail");
+}
 }
 int main() {
     SupportAndTaxi();Landings();ObstaclesAndSweeps();LifetimeAndGeometry();WheelHazardsAfterSupport();
-    LightAircraftGeometry();
+    LightAircraftGeometry();TailStrike();
     std::printf("PASS: %d aircraft support, impact and continuous collision checks\n",checks);
 }

@@ -121,10 +121,15 @@ As condições configuradas para este simulador simplificado são:
 
 | Condição | Limite atual |
 |---|---|
-| Velocidade de descida no primeiro contato | até 3 m/s |
+| Velocidade de descida no primeiro contato | até 5 m/s |
 | Pitch no contato | até 15° em módulo |
 | Roll no contato | até 10° em módulo |
 | Normal de apoio | componente Y de pelo menos 0,85 |
+
+O limite de descida era 3 m/s. Foi elevado para 5 m/s (branch `trees`,
+`prompts.md` entrada 52), porque uma aproximação de 3° a ~140 kt já desce a
+~3,8 m/s: quase todo pouso do A320 sem um arredondamento quase perfeito
+virava "Impacto forte no solo".
 
 Esses números são parâmetros de gameplay, não critérios de certificação ou
 instruções de pouso de uma aeronave real. O contato de asas, fuselagem, motores

@@ -1,5 +1,23 @@
 ## File used to store ai prompts
 
+52. Claude Code (2026-12-05): "Antes de fazermos qualquer alteração em árvores
+    novamente, apesar de estarmos na branch de trees, eu queria dar uma leve
+    alterada nos parâmetros de voo. Notei que o jogo está um pouco difícil de
+    se jogar em certos momentos. por exemplo, vi que é muito fácil de se fazer
+    um tail strike na decolagem. Teria como ter ângulos mais permissivos? Além
+    disso, para medir um pouso bem sucedido ou um crash com as rodas, é
+    considerada  a velocidade com a qual o avião está se aproximando do solo?
+    Se sim, deixe essa velocidade mais permissiva. Praticamente qualquer pouso
+    com o avião grande não é reconhecido como pouso, mas como uma batida".
+    O tail strike vinha das esferas do cone de cauda do A320, que tocavam a
+    pista a ~9 graus de arfagem (rotacao normal 6,8): erguer o cone ~0,7 m
+    para o strike ocorrer a ~11,9 graus (A320 real ~11,7). O pouso era batida
+    acima de 3 m/s de descida, menos que os ~3,8 m/s de uma aproximacao de 3
+    graus a ~140 kt: limite elevado para 5 m/s. Pitch (15) e roll (10) no
+    contato inalterados. Ajustes com IA em AircraftContacts.cpp,
+    tests/AircraftContactsTest.cpp (testes novos de pouso firme e tail
+    strike), tests/FlightModelTest.cpp, docs/physics.md e docs/collisions.md.
+
 51. Claude Code (2026-12-05): "É possível ainda voltar a ter árvores como elas
     eram exatamente no passado (ainda mantendo o movimento de vbento sobre
     elas)?"; "Minha ideia era voltar a exatamente como era feito no passado mas
