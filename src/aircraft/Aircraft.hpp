@@ -40,7 +40,8 @@ class Aircraft{
         bool brakes;
         bool path_hold;        // Neutral sidestick: holding path_reference.
         float path_reference;  // Flight path angle to hold, rad.
-        
+        float steer_angle;     // AI-assisted: current nose/tail wheel angle, rad (+ = right).
+
     public:
         Aircraft();
         
@@ -54,6 +55,7 @@ class Aircraft{
         void set_alpha(float value);
         void set_brakes(bool value);
         void set_path_hold(bool hold, float reference);
+        void set_steer_angle(float value);
 
         void set_position(glm::vec3 p);
         void set_velocity(glm::vec3 v);
@@ -77,6 +79,7 @@ class Aircraft{
         bool get_brakes();
         bool get_path_hold();
         float get_path_reference();
+        float get_steer_angle();
 
         glm::vec3 get_position();
         glm::vec3 get_velocity();

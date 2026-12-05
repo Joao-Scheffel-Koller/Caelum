@@ -24,6 +24,7 @@ Aircraft :: Aircraft()
         brakes = false;
         path_hold = false;
         path_reference = 0.0f;
+        steer_angle = 0.0f;
     }
 
 
@@ -43,6 +44,7 @@ Aircraft :: Aircraft()
         void Aircraft::set_alpha(float value){alpha = value;}
         void Aircraft::set_brakes(bool value){brakes = value;}
         void Aircraft::set_path_hold(bool hold, float reference){path_hold = hold; path_reference = reference;}
+        void Aircraft::set_steer_angle(float value){steer_angle = value;}
 
         void Aircraft::set_position(glm::vec3 p){position = p;}
         void Aircraft::set_velocity(glm::vec3 v){velocity = v;}
@@ -67,6 +69,7 @@ Aircraft :: Aircraft()
         bool Aircraft::get_brakes(){return brakes;}
         bool Aircraft::get_path_hold(){return path_hold;}
         float Aircraft::get_path_reference(){return path_reference;}
+        float Aircraft::get_steer_angle(){return steer_angle;}
 
         glm::vec3 Aircraft::get_position(){return position;}
         glm::vec3 Aircraft::get_velocity(){return velocity;}

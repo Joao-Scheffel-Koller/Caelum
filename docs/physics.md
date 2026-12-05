@@ -133,6 +133,15 @@ A320 de verdade.
 - **Direção**: modelo de bicicleta, `taxa_guinada = V·tan(δ)/distância_entre_eixos`.
   O ângulo máximo δ vai de 70° (*tiller*, em táxi) até 6° (pedais, acima de
   30 m/s).
+  **Atualização (branch `trees`, `prompts.md` entrada 54):** antes, o mouse
+  no canto colocava a roda em δ na hora, e o A320 a ~20 kt girava ~60°/s.
+  Agora a roda **gira até o ângulo pedido** a uma velocidade limitada (A320
+  20°/s, monomotor 40°/s) e volta ao centro do mesmo jeito; em voo ela fica
+  centrada. A taxa de guinada também fica limitada pela **aceleração
+  lateral**, `taxa ≤ a_lat / V` (A320 1,5 m/s² ≈ 0,15 g; monomotor
+  2,5 m/s²): em velocidade a curva fica aberta. Exemplos para o A320 com o
+  mouse no canto: a 3 m/s, 0,5 rad/s (~29°/s, curva fechada de táxi); a
+  15 m/s, 0,1 rad/s (~5,7°/s); a 70 m/s, ~1,2°/s.
 - **Freio**: segure `.` (tecla padrão do MSFS).
 - **Flaps**: `F6` recolhe e `F7` estende um estágio (padrão do MSFS). O avião
   nasce em 1+F (A320) ou 10° (monomotor).

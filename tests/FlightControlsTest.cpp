@@ -103,14 +103,39 @@ void Ground() {
     Fly(a,In(1,1),true,2);
     Check(Near(Heading(a.get_forward()),0)&&Near(PitchAngle(a.get_forward()),0),
           "stopped on the ground: no steering, no rotation");
-    // Bicycle model: yaw rate = V tan(delta) / wheelbase, tiller at taxi speed.
+    // AI-assisted (trees branch): the steered wheel turns at steerRate instead
+    // of jumping to the commanded angle, and turns respect a lateral limit.
+    const auto& a320=FlightProfileFor("a320");
+    const auto turned=[](Aircraft& a,ControlInput input,float dt) {
+        const double before=Heading(a.get_forward());
+        ApplyControls(a,input,true,dt);
+        return std::remainder(Heading(a.get_forward())-before,2*Pi);
+    };
     auto b=Level(3);
     ApplyControls(b,In(0,1),true,.1f);
-    const float expected=3*std::tan(FlightProfileFor("a320").maxSteerLow)/12.64f*.1f;
-    Check(Near(Heading(b.get_forward()),expected,1e-3),"taxi steering follows the wheelbase geometry");
+    Check(Near(b.get_steer_angle(),a320.steerRate*.1f,1e-5),"the nose wheel turns gradually, not at once");
+    // Bicycle model at full tiller: yaw rate = V tan(delta) / wheelbase.
+    const double geometric=3*std::tan(a320.maxSteerLow)/12.64;
+    Check(Heading(b.get_forward())<geometric*.1*.1,"the first instant of a turn is gentle");
+    Fly(b,In(0,1),true,5);
+    Check(Near(b.get_steer_angle(),a320.maxSteerLow,1e-4),"holding the command reaches full tiller");
+    const double expected=std::min(geometric,double(a320.maxGroundLateralAccel)/3)*.1;
+    Check(Near(turned(b,In(0,1),.1f),expected,1e-3),
+          "steady taxi turn: wheelbase geometry, capped by the lateral acceleration limit");
+    Fly(b,In(0,0),true,1);
+    Check(Near(b.get_steer_angle(),a320.maxSteerLow-a320.steerRate,1e-4),"releasing the mouse centres the wheel gradually");
+    ApplyControls(b,In(0,0),false,.1f);
+    Check(b.get_steer_angle()==0,"airborne, the wheel is centred");
+    // Faster taxi: the lateral limit makes the turn wide (0.15 g at 15 m/s).
+    auto taxi=Level(15);
+    Fly(taxi,In(0,1),true,5);
+    const double lateral=turned(taxi,In(0,1),.1f)/.1*15;
+    Check(lateral<=a320.maxGroundLateralAccel*1.01&&lateral>=a320.maxGroundLateralAccel*.95,
+          "at 15 m/s a full-deflection turn is held to the lateral acceleration limit");
     auto fast=Level(70);
-    ApplyControls(fast,In(0,1),true,.1f);
-    Check(Heading(fast.get_forward())<expected*10,"at takeoff speed only the small pedal angle remains");
+    Fly(fast,In(0,1),true,3);
+    Check(fast.get_steer_angle()<=a320.maxSteerHigh+1e-5,"at takeoff speed only the small pedal angle remains");
+    Check(turned(fast,In(0,1),.1f)/.1*70<=a320.maxGroundLateralAccel*1.01,"takeoff-speed steering stays gentle");
     Check(Near(RollAngle(fast.get_forward(),fast.get_up()),0),"no roll on the ground");
     // Rotation: no elevator authority at low speed, ~3 deg/s at VR.
     auto slow=Level(20);

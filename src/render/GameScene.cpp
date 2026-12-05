@@ -317,6 +317,7 @@ void GameScene::Spawn(Aircraft& aircraft) const {
     aircraft.set_right(glm::normalize(glm::cross(aircraft.get_forward(),aircraft.get_up())));
     aircraft.set_velocity(glm::vec3(0));
     aircraft.set_acceleration(glm::vec3(0));
+    aircraft.set_steer_angle(0.0f);   // AI-assisted: nose wheel centred (docs/physics.md).
     aircraft.set_throttle(0);
     // Takeoff configuration of the selected profile, brakes released.
     aircraft.set_flap_index(aircraft.get_profile().takeoffFlap);

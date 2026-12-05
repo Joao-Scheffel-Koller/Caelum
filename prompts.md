@@ -1,5 +1,20 @@
 ## File used to store ai prompts
 
+54. Claude Code (2026-12-05): "deixemos isso de lado por ora. Vamos fazer
+    outras alterações agora. Eu notei que, quando em solo, o avião se
+    movimenta com extrema facilidade da direita para a esquerda ou vice
+    -versa se coloco mouse ou na extrema esquerda ou na extrema direita do
+    monitor. Teria como reduzir essa facilidade de steering no solo? Talvez
+    fazer mudanças de direção mais lentas, longas, como seria em um caso mais
+    realista". O mouse definia o angulo da bequilha na hora (ate 70 graus no
+    A320), e a guinada vinha so da geometria da bicicleta (~60 graus/s a
+    20 kt). A roda agora gira ate o angulo pedido a uma velocidade limitada
+    (A320 20 graus/s, monomotor 40) e a guinada fica limitada pela aceleracao
+    lateral, taxa <= a_lat/V (A320 1,5 m/s2, monomotor 2,5). Ajustes com IA
+    em FlightProfile.*, Aircraft.* (angulo atual da roda), FlightControls.cpp,
+    GameScene.cpp (roda centrada ao reiniciar), tests/FlightControlsTest.cpp e
+    docs/physics.md.
+
 53. Claude Code (2026-12-05): "Eu notei que algumas eferas de hitbx do a320 da
     parte do motor estão um pouco dfeslocadas para trás do motor. Era para ser
     isso mesmo ou isso é um erro? Se for um erro, corrija-o"; escolha entre as
