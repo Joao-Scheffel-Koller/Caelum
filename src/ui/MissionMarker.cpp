@@ -69,9 +69,12 @@ void MissionMarker::Draw(GLFWwindow* window,const glm::mat4& view,const glm::mat
     // Subtract the camera once, before conversion to float, matching the map's
     // camera-relative rendering. Only the rotation part of view remains here.
     const auto relative=glm::vec3(anchor-glm::dvec3(camera));
-    const auto clip=projection*glm::vec4(glm::mat3(view)*relative,1);
+    auto clip=projection*glm::vec4(glm::mat3(view)*relative,1);
     for(int i=0;i<4;++i)if(!std::isfinite(clip[i]))return;
-    if(clip.w<=0||clip.z < -clip.w||clip.z>clip.w)return;
+    // AI-assisted: the marker is drawn without depth, so it ignores the far
+    // plane (the destination may lie beyond it, hidden by the fog).
+    if(clip.w<=0||clip.z < -clip.w)return;
+    clip.z=std::min(clip.z,.999f*clip.w);
     const float size=std::min(144.0f,height*.24f);
     State state;
     glDisable(GL_DEPTH_TEST);glDepthMask(GL_FALSE);glDisable(GL_CULL_FACE);

@@ -1,5 +1,18 @@
 ## File used to store ai prompts
 
+57. Claude Code (2026-12-06): "Que ideias você teria para deixar o jogo ainda
+    mais leve?"; "Gostei da sua ideia da neblina Façamos isso. Adicione esse
+    prompt a prompts.md". O shader ja tinha neblina, mas de 8 a 28 km, com o
+    plano de corte em 30 km: quase tudo ate o horizonte era desenhado. A
+    neblina agora vai de 3 a 15 km (cor do ceu a partir de 15 km) e o plano
+    de corte fica em 16 km, entao a culling de chunks descarta o que esta
+    alem dele sem que se veja a borda. O marcador de missao passou a ignorar
+    o plano de corte (o Galeao pode estar alem dele). Medido no notebook
+    (mediana de 3 execucoes): vistas de longe ~10% mais rapidas (horizonte a
+    300 m: 27,5 -> 24,1 ms), vistas perto sem mudanca clara; o horizonte
+    ganhou nevoa e profundidade. Ajustes com IA em shader_fragment.glsl,
+    CameraController.hpp e MissionMarker.cpp.
+
 56. Claude Code (2026-12-06): "Eu gostei da sua ideia de não desenhar árvores
     muito distantes para deixar o jogo mais leve. Estamos numa nova branch
     agora e ela será destinada somente para testarmos essa abordagem. Você
