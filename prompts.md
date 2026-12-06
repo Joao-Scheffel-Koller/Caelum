@@ -1,5 +1,13 @@
 ## File used to store ai prompts
 
+61. Claude Code (2026-12-06): "commitei suas altrerações. Foi muita neblina
+    agora. Você poderia fazer um meio do caminho entre o commit atual (muita
+    neblina) e o anterior que tinha um pouco mais de neblina do que a
+    primeira versão mas era pouco ainda?". Meio do caminho entre 500 m-3 km
+    (corte 3,5 km) e 1-5 km (corte 5,5 km): neblina de 750 m a 4 km e plano
+    de corte em 4,5 km. Ajustes com IA em shader_fragment.glsl e
+    CameraController.hpp.
+
 60. Claude Code (2026-12-06): "Você poderia deixar a neblina ainda mais
     próxima?". Neblina aproximada de 1-5 km para 500 m-3 km e plano de corte
     de 5,5 km para 3,5 km. Ajustes com IA em shader_fragment.glsl e
