@@ -1,5 +1,10 @@
 ## File used to store ai prompts
 
+60. Claude Code (2026-12-06): "Você poderia deixar a neblina ainda mais
+    próxima?". Neblina aproximada de 1-5 km para 500 m-3 km e plano de corte
+    de 5,5 km para 3,5 km. Ajustes com IA em shader_fragment.glsl e
+    CameraController.hpp.
+
 59. Claude Code (2026-12-06): "Você poderia deixar a neblina mais próxima
     ainda? Qunado fico muito alto o jogo fica com uns 20 fps. Pode aumentar
     bem mais". Neblina aproximada de 2-10 km para 1-5 km e plano de corte de
