@@ -18,9 +18,9 @@ struct CameraPose {
     glm::vec3 forward{1.0f,0.0f,0.0f};
     glm::vec3 up{0.0f,1.0f,0.0f};
     float nearPlane=0.5f;
-    // AI-assisted (branch teste-distancia): 10.5 km, right after the fog of
-    // shader_fragment.glsl turns opaque (10 km); chunks beyond it are culled.
-    float farPlane=10500.0f;
+    // AI-assisted (branch teste-distancia): 5.5 km, right after the fog of
+    // shader_fragment.glsl turns opaque (5 km); chunks beyond it are culled.
+    float farPlane=5500.0f;
     float fieldOfView=1.0471975512f; // Radians: 60 degrees.
 };
 

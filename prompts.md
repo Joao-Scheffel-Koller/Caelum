@@ -1,5 +1,13 @@
 ## File used to store ai prompts
 
+59. Claude Code (2026-12-06): "Você poderia deixar a neblina mais próxima
+    ainda? Qunado fico muito alto o jogo fica com uns 20 fps. Pode aumentar
+    bem mais". Neblina aproximada de 2-10 km para 1-5 km e plano de corte de
+    10,5 km para 5,5 km. No contador de fps das capturas, a vista da pista a
+    140 m foi de ~34 para ~55 fps e a do Galeao a ~1 km de altura de ~31
+    para ~60 fps (limite do jogo). Ajustes com IA em shader_fragment.glsl e
+    CameraController.hpp.
+
 58. Claude Code (2026-12-06): "Ficou legal a neblina. Mas quando enfio o
     monomotor em meio aos prédios, na cidade, ainda fica uns 20 fps. O que
     poderíamos fazer ainda para deixar o jogo mais leve? Além disso, você
