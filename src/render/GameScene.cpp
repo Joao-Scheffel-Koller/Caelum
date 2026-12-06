@@ -381,7 +381,8 @@ void GameScene::Draw(GLuint program,Aircraft& aircraft,const glm::mat4& view,con
         visible.push_back(&chunk);
         // The filler terrain (Y=-0.02) stays behind every map layer, including
         // the grass it shares GRASS_0 with: 3 steps beyond DepthPriority::GRASS.
-        renderer.Draw(chunk.model,identity,camera,RenderPass::Solid,chunk.foundation?3:0);
+        const bool nearTrees=ModelRenderer::DistanceToBox(chunk.min,chunk.max,camera)<TreeDrawDistance;
+        renderer.Draw(chunk.model,identity,camera,RenderPass::Solid,chunk.foundation?3:0,1.0f,nearTrees);
     }
     // AI-assisted (docs/propeller.md): the propeller of one aircraft, each piece
     // with aircraft Model * its own matrix, so it stays on the nose and follows

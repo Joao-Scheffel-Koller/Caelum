@@ -465,11 +465,12 @@ void ModelRenderer::SetMaterialUniforms(const RenderMaterial& material,float alp
 }
 
 void ModelRenderer::Draw(const RenderModel& model,const glm::mat4& transform,const glm::vec3& camera,RenderPass pass,
-                         int depthBias,float alpha) {
+                         int depthBias,float alpha,bool drawTrees) {
     glUniformMatrix4fv(modelUniform,1,GL_FALSE,glm::value_ptr(transform));
     SetFrameUniforms(camera,pass);
     std::vector<const RenderBatch*> batches;
     for(const auto& batch:model.batches) {
+        if(!drawTrees&&batch.material.policy.sway)continue;
         const RenderPass batchPass=batch.material.policy.layer==MaterialLayer::DECAL?RenderPass::Decal:
             batch.material.opacity*alpha<.999f?RenderPass::Transparent:RenderPass::Solid;
         if(batchPass==pass)batches.push_back(&batch);
@@ -531,6 +532,10 @@ void ModelRenderer::DrawInstanced(const RenderModel& model,GLuint instanceBuffer
 
 bool ModelRenderer::Visible(const MapChunk& chunk,const glm::mat4& matrix) const {
     return VisibleBox(chunk.min,chunk.max,matrix);
+}
+
+float ModelRenderer::DistanceToBox(const glm::vec3& low,const glm::vec3& high,const glm::vec3& point) {
+    return glm::length(point-glm::clamp(point,low,high));
 }
 
 bool ModelRenderer::VisibleBox(const glm::vec3& low,const glm::vec3& high,const glm::mat4& matrix) {

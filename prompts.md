@@ -1,5 +1,18 @@
 ## File used to store ai prompts
 
+56. Claude Code (2026-12-06): "Eu gostei da sua ideia de não desenhar árvores
+    muito distantes para deixar o jogo mais leve. Estamos numa nova branch
+    agora e ela será destinada somente para testarmos essa abordagem. Você
+    poderia fazer isso para mim? É algo simples?". Branch teste-distancia:
+    cada chunk do mapa (celulas de 2 km) e desenhado sem os billboards de
+    arvore (materiais sway) quando a caixa dele fica a mais de 3 km da camera
+    (TreeDrawDistance). Medido no notebook (mediana de 4 execucoes): vistas de
+    longe 18% a 34% mais rapidas (voo a 1500 m: 26,2 -> 17,3 ms), vistas
+    perto das arvores sem mudanca clara. Efeito visivel: florestas densas
+    distantes (matas dos morros) somem de longe. Ajustes com IA em
+    ModelRenderer.* (parametro drawTrees em Draw, DistanceToBox) e
+    GameScene.*.
+
 55. Claude Code (2026-12-05): "Muito bom! Sigamos com algumas alterações.
     Notei que uma pontinha dos asentos do monomotor está atravaessando a
     janela da cabine (i.e. no assento esquerdo, a ponta esquerda e no direito

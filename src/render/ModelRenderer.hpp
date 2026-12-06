@@ -71,8 +71,11 @@ public:
     // added to each material's DepthPriority (e.g. the low filler terrain).
     // alpha multiplies every material's opacity; a batch whose resulting
     // opacity is below 1 belongs to the Transparent pass (fading propeller).
+    // drawTrees=false skips the tree billboards (sway materials) of the model:
+    // distant chunks are drawn without their trees (docs/trees.md).
     void Draw(const RenderModel& model, const glm::mat4& transform,
-              const glm::vec3& camera, RenderPass pass, int depthBias=0, float alpha=1.0f);
+              const glm::vec3& camera, RenderPass pass, int depthBias=0, float alpha=1.0f,
+              bool drawTrees=true);
     // AI-assisted (docs/trees.md): draws the Solid batches of model once per
     // instance. instanceBuffer holds one mat4 Model matrix per instance
     // (vertex attributes 3-6); the bound program reads them instead of "model".
@@ -80,6 +83,8 @@ public:
                        const glm::vec3& camera);
     bool Visible(const MapChunk& chunk,const glm::mat4& viewProjection) const;
     // Does an axis-aligned box intersect the view frustum? (-w <= x,y,z <= w)
+    // Distance (m) from point to the nearest point of the box (0 inside it).
+    static float DistanceToBox(const glm::vec3& low,const glm::vec3& high,const glm::vec3& point);
     static bool VisibleBox(const glm::vec3& low,const glm::vec3& high,const glm::mat4& viewProjection);
     // Wind state used by the next Draw calls (sway materials only).
     void SetWind(const WindParameters& parameters,float time) {wind=parameters;windTime=time;}
