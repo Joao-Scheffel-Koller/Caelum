@@ -1,5 +1,14 @@
 ## File used to store ai prompts
 
+58. Claude Code (2026-12-06): "Ficou legal a neblina. Mas quando enfio o
+    monomotor em meio aos prédios, na cidade, ainda fica uns 20 fps. O que
+    poderíamos fazer ainda para deixar o jogo mais leve? Além disso, você
+    poderia reduzir a distância visível mais ainda? A neblina tem se formado
+    longe e seria interessante se ela se formasse um pouco mais perto do
+    jogador". Neblina aproximada de 3-15 km para 2-10 km e plano de corte de
+    16 km para 10,5 km. Ajustes com IA em shader_fragment.glsl e
+    CameraController.hpp; ideias para a cidade discutidas na conversa.
+
 57. Claude Code (2026-12-06): "Que ideias você teria para deixar o jogo ainda
     mais leve?"; "Gostei da sua ideia da neblina Façamos isso. Adicione esse
     prompt a prompts.md". O shader ja tinha neblina, mas de 8 a 28 km, com o
