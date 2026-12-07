@@ -46,6 +46,9 @@ struct FlightProfile {
     float wheelbase;          // m: nose/tail wheel to main gear.
     float maxSteerLow,maxSteerHigh;   // rad: steering angle at taxi / takeoff speed.
     float steerFadeStart,steerFadeEnd;// m/s: blend between the two angles.
+    // AI-assisted (trees branch): gentler ground turns.
+    float steerRate;          // rad/s: how fast the steered wheel can turn.
+    float maxGroundLateralAccel; // m/s^2: turn limit on the ground, yaw rate <= a/V.
     float rotationPitchRate;  // rad/s: nose-up rate during the takeoff rotation.
     float rotationSpeed;      // m/s: elevator reaches full authority on the ground.
     float rollingFriction;    // Tyre rolling resistance coefficient.

@@ -21,7 +21,8 @@ struct ControlInput {
 // by FlightModel.
 struct ControlTuning {
     float deadZone=0.05f;        // Fraction of the half-window ignored near the center.
-    float responseExponent=1.5f; // >1 gives finer control near the center.
+    float responseExponent=2.5f; // >1 gives finer control near the center (was 1.5).
+    float yokeRate=1.5f;         // 1/s: the yoke travels centre -> stop in ~0.7 s.
     float groundLevelRate=0.80f; // 1/s: nose settles on the nose/tail wheel.
     float groundAlignment=6.0f;  // 1/s: tyre grip turns the velocity with the heading.
 };
@@ -30,6 +31,12 @@ struct ControlTuning {
 // into normalized yoke commands. The window center is the neutral position.
 ControlInput MouseYoke(double cursorX,double cursorY,int windowWidth,int windowHeight,
                        const ControlTuning& tuning=ControlTuning());
+
+// Moves the yoke from `current` toward the mouse command `target` at most
+// tuning.yokeRate per second on each axis: a quick flick of the mouse becomes
+// a progressive input instead of an instant full deflection.
+ControlInput SmoothYoke(const ControlInput& current,const ControlInput& target,float dt,
+                        const ControlTuning& tuning=ControlTuning());
 
 // Body-axis rotation of v by `angle` radians around the unit vector `axis`
 // (Rodrigues' rotation formula, right-handed).

@@ -48,6 +48,19 @@ No monomotor, cada assento é o ponto equivalente: **topo da almofada**
 **Z = +0,26** (direita), um pouco para dentro do centro dos bancos (±0,30);
 ver a seção 4.
 
+**Encostos chanfrados (branch `trees`, `prompts.md` entrada 55):** a parede da
+cabine do monomotor se inclina para dentro conforme sobe (a janela fica em
+|Z| = 0,50 m na altura Y = 1,88 e em 0,40 m no topo do encosto, Y = 2,18).
+Os encostos eram caixas retas até |Z| = 0,51 m, e a quina de cima do lado da
+janela atravessava a parede em até 10,7 cm. Os dois vértices de cima do lado
+da janela de cada encosto foram levados para |Z| = 0,37 m (direto no
+`aircraft.obj`, com as normais das faces inclinadas recalculadas, e no
+`convert_asset.py`, parâmetro `outer_top`). O encosto vira um trapézio
+(0,42 m embaixo, 0,28 m em cima) que acompanha a parede, com ~3 cm de folga
+no topo. Base, posição dos assentos e pilotos não mudam.
+`tests/PilotFitTest.cpp` (`CheckLightSeats`) verifica que nenhum vértice dos
+assentos atravessa a cabine.
+
 ## 3. A matriz de um assento
 
 Para levar o piloto até um assento, montamos (de direita para esquerda, como

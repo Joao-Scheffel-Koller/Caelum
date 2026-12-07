@@ -74,6 +74,15 @@ void Landings() {
     Check(landed.state==AircraftState::Grounded,"gentle descending wheel contact is a landing");
     Check(Near(landed.position.x,2)&&Near(landed.position.y,0),"landing raises the predicted below-ground pivot while preserving travel");
     Check(landed.gearContacts==3&&landed.velocity.y==0,"landing supplies wheel contacts and cancels only sink speed");
+    // AI-assisted (trees branch): the sink limit is 5 m/s, above the ~3.8 m/s
+    // of a 3 deg approach at ~140 kt.
+    auto firm=Airplane();
+    Check(firm.Resolve(world,Pose(0,1),Pose(2,-.05),{4,-4.5,0},.5).state==AircraftState::Grounded,
+          "a firm 4.5 m/s touchdown (unflared 3 deg approach) is still a landing");
+    auto tooHard=Airplane();
+    const auto slammed=tooHard.Resolve(world,Pose(0,1),Pose(2,-.05),{4,-6,0},.5);
+    Check(slammed.state==AircraftState::Crashed&&slammed.reason==CrashReason::HardLanding,
+          "a 6 m/s touchdown is a hard landing");
     auto hard=Airplane();
     const auto crashed=hard.Resolve(world,Pose(0,4),Pose(2,-1),{4,-10,0},.5);
     Check(crashed.state==AircraftState::Crashed&&crashed.reason==CrashReason::HardLanding,"impact speed is checked before ground response zeros velocity");
@@ -216,9 +225,65 @@ void LightAircraftGeometry() {
     Check(result.state==AircraftState::Crashed&&result.reason==CrashReason::Obstacle,
           "high-wing proxy detects an obstacle at the light aircraft wing tip");
 }
+// AI-assisted (trees branch): pitching the A320 up about its main wheels on the
+// runway only strikes the tail past ~11.9 deg (it was ~9 deg).
+ContactResult RotateOnMainGear(double degrees) {
+    CollisionWorld world;Plane(world);
+    auto aircraft=Airplane();
+    const double low=-27.425108,high=10.548508;
+    const double gear=low+.525*(high-low)-(low+high)*.5;   // Main wheels, ahead of the pivot.
+    const double angle=degrees*std::acos(-1.0)/180;
+    AircraftPose pitched;
+    pitched.forward={std::cos(angle),std::sin(angle),0};
+    pitched.up={-std::sin(angle),std::cos(angle),0};
+    pitched.position={gear-gear*std::cos(angle),-gear*std::sin(angle),0};
+    return aircraft.Resolve(world,Pose(),pitched,{0,0,0},1.0/60);
+}
+void TailStrike() {
+    const auto normal=RotateOnMainGear(7);
+    Check(normal.state!=AircraftState::Crashed,"a normal 7 deg rotation clears the tail");
+    const auto steep=RotateOnMainGear(11);
+    Check(steep.state!=AircraftState::Crashed,"an 11 deg rotation still clears the raised tail cone");
+    const auto strike=RotateOnMainGear(13);
+    Check(strike.state==AircraftState::Crashed&&strike.reason==CrashReason::AirframeContact,
+          "a 13 deg rotation strikes the tail");
+}
+// AI-assisted (trees branch): the engine spheres sit on the nacelle measured in
+// the mesh (X -6..-1.08, Z +-5.745, centre Y -1.975) and, banked about the
+// outer main wheels, reach the ground only past the 10 deg roll limit.
+double LowestEngine(double degrees) {
+    const double low=-27.425108,high=10.548508,width=high-low;
+    const double wheelZ=.095*(17.178555+17.178679);
+    const double angle=degrees*std::acos(-1.0)/180;
+    // Roll about the line under the +Z main wheel: +Z side goes down.
+    AircraftPose rolled;
+    rolled.up={0,std::cos(angle),std::sin(angle)};
+    rolled.position={0,wheelZ*std::sin(angle),wheelZ-wheelZ*std::cos(angle)};
+    double lowest=std::numeric_limits<double>::max();
+    for(const auto& sphere:Airplane().DebugSpheres(rolled))
+        if(Near(sphere.radius,.0237*width,1e-6)&&!sphere.gear)lowest=std::min(lowest,sphere.center.y-sphere.radius);
+    return lowest;
+}
+void EngineVolume() {
+    const double low=-27.425108,high=10.548508,pivotX=(low+high)*.5,pivotY=-3.342473;
+    int count=0;
+    double front=-1e9,rear=1e9;
+    for(const auto& sphere:Airplane().DebugSpheres(Pose()))
+        if(Near(sphere.radius,.0237*(high-low),1e-6)&&std::abs(sphere.center.z)>4) {
+            ++count;
+            front=std::max(front,sphere.center.x+sphere.radius+pivotX);
+            rear=std::min(rear,sphere.center.x-sphere.radius+pivotX);
+            Check(Near(std::abs(sphere.center.z),5.745,.01)&&Near(sphere.center.y+pivotY,-1.975,.01),
+                  "engine spheres are centred on the nacelle, not behind or above it");
+        }
+    Check(count>=4,"both engines have a chain of spheres");
+    Check(front<=-1.0&&front>-1.3&&rear>=-6.0,"engine spheres span the nacelle, from the inlet to the exhaust cone");
+    Check(LowestEngine(10)>0,"a 10 deg bank on the main wheels keeps the engine off the runway");
+    Check(LowestEngine(11)<0,"an 11 deg bank puts the engine on the runway");
+}
 }
 int main() {
     SupportAndTaxi();Landings();ObstaclesAndSweeps();LifetimeAndGeometry();WheelHazardsAfterSupport();
-    LightAircraftGeometry();
+    LightAircraftGeometry();TailStrike();EngineVolume();
     std::printf("PASS: %d aircraft support, impact and continuous collision checks\n",checks);
 }

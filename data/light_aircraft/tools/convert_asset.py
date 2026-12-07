@@ -49,9 +49,19 @@ for obj in objects:
         materials[name] = (color, opacity)
         triangles.append((obj.name, name, [convert(obj.matrix_world @ obj.data.vertices[i].co) for i in tri.vertices]))
 
-def box(name, material, center, size):
+def box(name, material, center, size, outer_top=None):
     c, s = Vector(center), Vector(size)*.5
     vertices = [c+Vector((s.x if i&1 else -s.x,s.y if i&2 else -s.y,s.z if i&4 else -s.z)) for i in range(8)]
+    if outer_top is not None:
+        # AI-assisted (trees branch): the cabin wall leans inwards as it rises
+        # (window at |Z|=0.50 at Y=1.88, 0.40 at Y=2.18), so a straight seat
+        # back crossed it by ~10 cm at the top. The two top vertices on the
+        # window side move in to |Z|=outer_top, like a back following the
+        # fuselage contour.
+        side = 1 if c.z > 0 else -1
+        for v in vertices:
+            if v.y > c.y and v.z*side > abs(c.z):
+                v.z = side*outer_top
     for face in [(0,4,6,2),(1,3,7,5),(0,1,5,4),(2,6,7,3),(0,2,3,1),(4,5,7,6)]:
         for indices in [(face[0],face[1],face[2]),(face[0],face[2],face[3])]:
             triangles.append((name,material,[vertices[i] for i in indices]))
@@ -64,7 +74,7 @@ box('CabinDashboard','CabinPanel',(3.04,1.88,0),(.16,.28,1.05))
 box('CabinFloor','CabinFloor',(2.25,1.38,0),(1.65,.08,.90))
 for side in [-1,1]:
     box('SeatBase','CabinSeat',(2.18,1.62,side*.30),(.50,.15,.42))
-    box('SeatBack','CabinSeat',(1.94,1.88,side*.30),(.12,.60,.42))
+    box('SeatBack','CabinSeat',(1.94,1.88,side*.30),(.12,.60,.42),outer_top=.37)
 
 lines = ['# FONTE: Low Poly Airplane by MagicGames, CC BY 4.0.',
          '# https://magic-games.itch.io/low-poly-airplane',

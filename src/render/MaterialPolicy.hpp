@@ -37,6 +37,7 @@ struct MaterialPolicy {
     ProceduralSurface procedural=ProceduralSurface::NONE;   // Map materials without an image.
     SurfaceDetail detail=SurfaceDetail::NONE;                // Aircraft materials without an image.
     DepthPriority depth=DepthPriority::SURFACE;
+    bool sway=false;   // AI-assisted: map tree billboards move with the wind (docs/wind.md).
 };
 
 MaterialPolicy ClassifyMaterial(const std::string& name,const std::string& diffusePath,

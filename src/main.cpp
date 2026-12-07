@@ -243,6 +243,7 @@ FlightModel MainModel;
 // AI-assisted: GeoFS-style mouse yoke. Holds its last value while the right
 // button captures the cursor for the camera or the window is unfocused.
 flightcontrols::ControlInput g_MouseYoke;
+flightcontrols::ControlInput g_MouseTarget;   // Where the mouse asks the yoke to go.
 
 
 int main(int argc, char* argv[])
@@ -575,8 +576,10 @@ int main(int argc, char* argv[])
         if(glfwGetWindowAttrib(window,GLFW_FOCUSED)&&glfwGetInputMode(window,GLFW_CURSOR)==GLFW_CURSOR_NORMAL) {
             double cursorX,cursorY;int windowWidth,windowHeight;
             glfwGetCursorPos(window,&cursorX,&cursorY);glfwGetWindowSize(window,&windowWidth,&windowHeight);
-            g_MouseYoke=flightcontrols::MouseYoke(cursorX,cursorY,windowWidth,windowHeight);
+            g_MouseTarget=flightcontrols::MouseYoke(cursorX,cursorY,windowWidth,windowHeight);
         }
+        // The yoke follows the mouse at a limited rate (no instant full deflection).
+        g_MouseYoke=flightcontrols::SmoothYoke(g_MouseYoke,g_MouseTarget,static_cast<float>(physicsStep));
         if(!g_PlayerCrashed) {
             // Attitude changes belong to this step so contacts sweep old->new pose.
             const bool grounded=scene->PlayerContact().state==collision::AircraftState::Grounded;

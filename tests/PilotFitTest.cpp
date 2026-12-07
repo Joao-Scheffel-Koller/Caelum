@@ -105,6 +105,32 @@ void CheckCabin(const std::string& data,const Mesh& pilotMesh,const Cabin& cabin
     std::printf("%s gap between the pilots: %.1f cm\n",cabin.id,gap*100);
     Check(gap>.02f,"the two pilots do not touch (gap > 2 cm)");
 }
+// AI-assisted (trees branch): the light aircraft's own seats stay inside the
+// cabin. The wall leans inwards above the seats, so the top of each back is
+// chamfered on the window side (data/light_aircraft/tools/convert_asset.py).
+void CheckLightSeats(const std::string& data) {
+    const std::string folder=data+"light_aircraft/";
+    tinyobj::attrib_t attrib;std::vector<tinyobj::shape_t> shapes;std::vector<tinyobj::material_t> materials;
+    std::string warning,error;
+    Check(tinyobj::LoadObj(&attrib,&shapes,&materials,&warning,&error,(folder+"aircraft.obj").c_str(),folder.c_str(),true),
+          "light aircraft OBJ loads");
+    std::vector<glm::vec3> left,right;
+    for(const auto& shape:shapes)if(shape.name.compare(0,4,"Seat")==0)
+        for(const auto& index:shape.mesh.indices) {
+            const int i=3*index.vertex_index;
+            const glm::vec3 v(attrib.vertices[i],attrib.vertices[i+1],attrib.vertices[i+2]);
+            (v.z<0?left:right).push_back(v);
+        }
+    Check(!left.empty()&&!right.empty(),"both seats found");
+    const Mesh walls=Load(folder,"aircraft.obj",{"SeatBase","SeatBack","CabinFloor","CabinDashboard","wing"});
+    float deepest=0;
+    for(const auto* seat:{&left,&right}) {
+        const float centre=seat==&left?-.30f:.30f;
+        deepest=std::max(deepest,Poke(*seat,walls.triangles,centre));
+    }
+    std::printf("light seats: deepest vertex crossing the cabin %.1f cm\n",deepest*100);
+    Check(deepest<.005f,"no part of the seats crosses the windows or walls");
+}
 } // namespace
 
 int main(int argc,char** argv) {
@@ -114,6 +140,7 @@ int main(int argc,char** argv) {
     // Light aircraft: seats, floor and panel are not walls.
     CheckCabin(data,pilotMesh,{"light","light_aircraft/",{"SeatBase","SeatBack","CabinFloor","CabinDashboard"},
                                1.4f,3.4f,1.3f,2.9f});
+    CheckLightSeats(data);
     // A320: the seats, and the narrow column under the panel at each seat's
     // centre line, which passes between the pilot's knees (docs/pilot.md).
     CheckCabin(data,pilotMesh,{"a320","aircraft/",{"a_chair","dash-8_single.001","dash-8_single.005"},

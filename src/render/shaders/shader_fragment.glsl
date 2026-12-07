@@ -81,6 +81,9 @@ void main()
     float specular = diffuse > 0.0 ? pow(max(dot(reflected,v),0.0),8.0) : 0.0;
     vec3 lit = albedo * texel.rgb * (0.35+0.65*diffuse) + 0.04*specular;
     vec3 displayColor = pow(max(lit,vec3(0)),vec3(1.0/2.2));
-    float fog = smoothstep(8000.0,28000.0,length(camera-position_world.xyz));
+    // AI-assisted (branch teste-distancia): haze from 750 m, fully sky-coloured
+    // at 4 km, just before the far plane (CameraPose::farPlane, 4.5 km), so
+    // the chunks the far plane cuts off vanish into the sky instead of popping.
+    float fog = smoothstep(750.0,4000.0,length(camera-position_world.xyz));
     color = vec4(mix(displayColor,vec3(0.60,0.76,0.90),fog),alpha);
 }

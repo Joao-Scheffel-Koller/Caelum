@@ -2,6 +2,15 @@
 
 Implementação realizada com auxílio de IA (ver `prompts.md`, entrada 48).
 
+> **Atualização (branch `trees`, `prompts.md` entrada 51): desligado.** As
+> malhas 3D deixavam o jogo pesado, então as árvores voltaram a ser os dois
+> retângulos cruzados originais do mapa, desenhados junto com cada chunk e
+> balançando pelo `shader_vertex.glsl` (`docs/wind.md`). O `GameScene` não
+> chama mais `TreeRenderer::Load`/`Draw`; o código e os arquivos descritos
+> abaixo continuam no projeto, e o `ModelRenderer` ainda gera a lista de
+> árvores (`MapChunk::trees`), então religar é voltar a chamar `forest.Load`
+> e `forest.Draw` e tirar os billboards dos lotes do chunk.
+
 O `SPEC.md` promete árvores como **malhas poligonais complexas** e cita
 "várias árvores espalhadas pelo mundo" como **instâncias**. O mapa exportado
 pelo OSM2World tinha cada árvore como dois retângulos cruzados com uma imagem

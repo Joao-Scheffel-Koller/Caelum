@@ -55,6 +55,10 @@ FlightProfile A320() {
     p.wheelbase=12.64f;
     p.maxSteerLow=70.0f*Degree;p.maxSteerHigh=6.0f*Degree;
     p.steerFadeStart=3.0f;p.steerFadeEnd=30.0f;
+    // AI-assisted gameplay values: the nose wheel takes ~3.5 s to reach full
+    // tiller, and turns stay below ~0.15 g, a comfortable airliner taxi turn.
+    p.steerRate=20.0f*Degree;
+    p.maxGroundLateralAccel=1.5f;
     p.rotationPitchRate=3.0f*Degree; // Standard rotation rate ~3 deg/s.
     p.rotationSpeed=135.0f*Knot;     // ~VR at this mass.
     p.rollingFriction=0.015f;
@@ -101,6 +105,10 @@ FlightProfile Light() {
     p.wheelbase=6.1f;
     p.maxSteerLow=30.0f*Degree;p.maxSteerHigh=8.0f*Degree;
     p.steerFadeStart=3.0f;p.steerFadeEnd=20.0f;
+    // AI-assisted gameplay values: lighter and quicker than the A320, still
+    // well below a skid (~0.25 g).
+    p.steerRate=40.0f*Degree;
+    p.maxGroundLateralAccel=2.5f;
     p.rotationPitchRate=8.0f*Degree;
     p.rotationSpeed=50.0f*Knot;
     p.rollingFriction=0.02f;

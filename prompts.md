@@ -1,5 +1,139 @@
 ## File used to store ai prompts
 
+61. Claude Code (2026-12-06): "commitei suas altrerações. Foi muita neblina
+    agora. Você poderia fazer um meio do caminho entre o commit atual (muita
+    neblina) e o anterior que tinha um pouco mais de neblina do que a
+    primeira versão mas era pouco ainda?". Meio do caminho entre 500 m-3 km
+    (corte 3,5 km) e 1-5 km (corte 5,5 km): neblina de 750 m a 4 km e plano
+    de corte em 4,5 km. Ajustes com IA em shader_fragment.glsl e
+    CameraController.hpp.
+
+60. Claude Code (2026-12-06): "Você poderia deixar a neblina ainda mais
+    próxima?". Neblina aproximada de 1-5 km para 500 m-3 km e plano de corte
+    de 5,5 km para 3,5 km. Ajustes com IA em shader_fragment.glsl e
+    CameraController.hpp.
+
+59. Claude Code (2026-12-06): "Você poderia deixar a neblina mais próxima
+    ainda? Qunado fico muito alto o jogo fica com uns 20 fps. Pode aumentar
+    bem mais". Neblina aproximada de 2-10 km para 1-5 km e plano de corte de
+    10,5 km para 5,5 km. No contador de fps das capturas, a vista da pista a
+    140 m foi de ~34 para ~55 fps e a do Galeao a ~1 km de altura de ~31
+    para ~60 fps (limite do jogo). Ajustes com IA em shader_fragment.glsl e
+    CameraController.hpp.
+
+58. Claude Code (2026-12-06): "Ficou legal a neblina. Mas quando enfio o
+    monomotor em meio aos prédios, na cidade, ainda fica uns 20 fps. O que
+    poderíamos fazer ainda para deixar o jogo mais leve? Além disso, você
+    poderia reduzir a distância visível mais ainda? A neblina tem se formado
+    longe e seria interessante se ela se formasse um pouco mais perto do
+    jogador". Neblina aproximada de 3-15 km para 2-10 km e plano de corte de
+    16 km para 10,5 km. Ajustes com IA em shader_fragment.glsl e
+    CameraController.hpp; ideias para a cidade discutidas na conversa.
+
+57. Claude Code (2026-12-06): "Que ideias você teria para deixar o jogo ainda
+    mais leve?"; "Gostei da sua ideia da neblina Façamos isso. Adicione esse
+    prompt a prompts.md". O shader ja tinha neblina, mas de 8 a 28 km, com o
+    plano de corte em 30 km: quase tudo ate o horizonte era desenhado. A
+    neblina agora vai de 3 a 15 km (cor do ceu a partir de 15 km) e o plano
+    de corte fica em 16 km, entao a culling de chunks descarta o que esta
+    alem dele sem que se veja a borda. O marcador de missao passou a ignorar
+    o plano de corte (o Galeao pode estar alem dele). Medido no notebook
+    (mediana de 3 execucoes): vistas de longe ~10% mais rapidas (horizonte a
+    300 m: 27,5 -> 24,1 ms), vistas perto sem mudanca clara; o horizonte
+    ganhou nevoa e profundidade. Ajustes com IA em shader_fragment.glsl,
+    CameraController.hpp e MissionMarker.cpp.
+
+56. Claude Code (2026-12-06): "Eu gostei da sua ideia de não desenhar árvores
+    muito distantes para deixar o jogo mais leve. Estamos numa nova branch
+    agora e ela será destinada somente para testarmos essa abordagem. Você
+    poderia fazer isso para mim? É algo simples?". Branch teste-distancia:
+    cada chunk do mapa (celulas de 2 km) e desenhado sem os billboards de
+    arvore (materiais sway) quando a caixa dele fica a mais de 3 km da camera
+    (TreeDrawDistance). Medido no notebook (mediana de 4 execucoes): vistas de
+    longe 18% a 34% mais rapidas (voo a 1500 m: 26,2 -> 17,3 ms), vistas
+    perto das arvores sem mudanca clara. Efeito visivel: florestas densas
+    distantes (matas dos morros) somem de longe. Ajustes com IA em
+    ModelRenderer.* (parametro drawTrees em Draw, DistanceToBox) e
+    GameScene.*.
+
+55. Claude Code (2026-12-05): "Muito bom! Sigamos com algumas alterações.
+    Notei que uma pontinha dos asentos do monomotor está atravaessando a
+    janela da cabine (i.e. no assento esquerdo, a ponta esquerda e no direito
+    a ponta direita). De que formas poderíamos corrigir isso? Movemos um pouco
+    o assento para o centro? Ou reduzimos o assento? Ou alguma outra forma?";
+    "façamos isso então. Edite o .obj dos assentos, chanfrando a ponta de cima
+    deles para acompanhar a janela conforme você sugeriu." A parede da cabine
+    se inclina para dentro acima dos assentos e a quina de cima de cada
+    encosto (caixa reta ate |Z| 0,51) atravessava a janela em 10,7 cm.
+    Chanfro: os 2 vertices de cima do lado da janela de cada encosto foram
+    para |Z| 0,37, com as normais recalculadas. Ajustes com IA em
+    data/light_aircraft/aircraft.obj, data/light_aircraft/tools/convert_asset.py
+    (parametro outer_top), tests/PilotFitTest.cpp (CheckLightSeats) e
+    docs/pilot.md.
+
+54. Claude Code (2026-12-05): "deixemos isso de lado por ora. Vamos fazer
+    outras alterações agora. Eu notei que, quando em solo, o avião se
+    movimenta com extrema facilidade da direita para a esquerda ou vice
+    -versa se coloco mouse ou na extrema esquerda ou na extrema direita do
+    monitor. Teria como reduzir essa facilidade de steering no solo? Talvez
+    fazer mudanças de direção mais lentas, longas, como seria em um caso mais
+    realista". O mouse definia o angulo da bequilha na hora (ate 70 graus no
+    A320), e a guinada vinha so da geometria da bicicleta (~60 graus/s a
+    20 kt). A roda agora gira ate o angulo pedido a uma velocidade limitada
+    (A320 20 graus/s, monomotor 40) e a guinada fica limitada pela aceleracao
+    lateral, taxa <= a_lat/V (A320 1,5 m/s2, monomotor 2,5). Ajustes com IA
+    em FlightProfile.*, Aircraft.* (angulo atual da roda), FlightControls.cpp,
+    GameScene.cpp (roda centrada ao reiniciar), tests/FlightControlsTest.cpp e
+    docs/physics.md.
+
+53. Claude Code (2026-12-05): "Eu notei que algumas eferas de hitbx do a320 da
+    parte do motor estão um pouco dfeslocadas para trás do motor. Era para ser
+    isso mesmo ou isso é um erro? Se for um erro, corrija-o"; escolha entre as
+    opcoes oferecidas: "Posição certa, ~10° (Recomendado)". Era erro: medindo
+    a malha, as naceles ficam em X -4,5..-1,1 (cone ate -7,5), Y -1,975,
+    Z +-5,745, e as esferas estavam ~4,5 m atras e ~0,5 m acima. Esferas
+    movidas para a nacele com raio 0,9 m (nacele ~1,1 m), para o motor so
+    tocar a pista a ~10,3 graus de inclinacao, logo acima do limite de
+    rolagem de 10 graus (com o raio exato seria ~6). Ajustes com IA em
+    AircraftContacts.cpp, tests/AircraftContactsTest.cpp (EngineVolume) e
+    docs/collisions.md.
+
+52. Claude Code (2026-12-05): "Antes de fazermos qualquer alteração em árvores
+    novamente, apesar de estarmos na branch de trees, eu queria dar uma leve
+    alterada nos parâmetros de voo. Notei que o jogo está um pouco difícil de
+    se jogar em certos momentos. por exemplo, vi que é muito fácil de se fazer
+    um tail strike na decolagem. Teria como ter ângulos mais permissivos? Além
+    disso, para medir um pouso bem sucedido ou um crash com as rodas, é
+    considerada  a velocidade com a qual o avião está se aproximando do solo?
+    Se sim, deixe essa velocidade mais permissiva. Praticamente qualquer pouso
+    com o avião grande não é reconhecido como pouso, mas como uma batida".
+    O tail strike vinha das esferas do cone de cauda do A320, que tocavam a
+    pista a ~9 graus de arfagem (rotacao normal 6,8): erguer o cone ~0,7 m
+    para o strike ocorrer a ~11,9 graus (A320 real ~11,7). O pouso era batida
+    acima de 3 m/s de descida, menos que os ~3,8 m/s de uma aproximacao de 3
+    graus a ~140 kt: limite elevado para 5 m/s. Pitch (15) e roll (10) no
+    contato inalterados. Ajustes com IA em AircraftContacts.cpp,
+    tests/AircraftContactsTest.cpp (testes novos de pouso firme e tail
+    strike), tests/FlightModelTest.cpp, docs/physics.md e docs/collisions.md.
+
+51. Claude Code (2026-12-05): "É possível ainda voltar a ter árvores como elas
+    eram exatamente no passado (ainda mantendo o movimento de vbento sobre
+    elas)?"; "Minha ideia era voltar a exatamente como era feito no passado mas
+    sem reverter commit, porque depois disso fizemos muitas alterações
+    importantes no código. Você poderia fazer isso por mim? Adicione esse
+    prompt no prompts.md do trabalho". As malhas 3D instanciadas (entrada 48)
+    deixavam o jogo pesado. Voltar as arvores aos dois retangulos cruzados
+    originais do OSM2World, desenhados junto com cada chunk do mapa, sem
+    `git revert` (o recorte da borda do mapa, entrada 49, foi feito em cima do
+    codigo das arvores 3D): os billboards voltam para os lotes do chunk, sem
+    serem cortados na borda (a arvore continua ficando ou saindo inteira pelo
+    centro); o vento volta ao shader_vertex.glsl com wind_strength por
+    material (MaterialPolicy::sway, altura pela coordenada v da textura); o
+    GameScene nao carrega nem desenha mais o TreeRenderer, que fica no projeto
+    desligado. Colisao inalterada. Ajustes com IA em ModelRenderer.*,
+    MaterialPolicy.*, GameScene.*, shader_vertex.glsl,
+    tests/MaterialPolicyTest.cpp, docs/trees.md e docs/wind.md.
+
 50. Claude Code (2026-12-03): "vamos criar só uma pra resolver os 4 problemas
     q temos ent, arvores, artefatos fora do "mapa", link estatico e objetos sem
     imagem"; "Sim, objetos sem imagem". O monomotor (0 de 11 materiais com

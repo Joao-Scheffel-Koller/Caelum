@@ -45,6 +45,16 @@ ControlInput MouseYoke(double x,double y,int width,int height,const ControlTunin
     return input;
 }
 
+ControlInput SmoothYoke(const ControlInput& current,const ControlInput& target,float dt,
+                        const ControlTuning& tuning) {
+    if(!(dt>0.0f)||!std::isfinite(dt))return current;
+    const float step=tuning.yokeRate*dt;
+    ControlInput result;
+    result.pitch=current.pitch+Clamp(target.pitch-current.pitch,-step,step);
+    result.roll=current.roll+Clamp(target.roll-current.roll,-step,step);
+    return result;
+}
+
 glm::vec3 RotateAroundAxis(const glm::vec3& v,const glm::vec3& axis,float angle) {
     // v' = v cos(a) + (k x v) sin(a) + k (k . v)(1 - cos(a))
     const float c=std::cos(angle),s=std::sin(angle);
@@ -97,8 +107,24 @@ void ApplyControls(Aircraft& aircraft,const ControlInput& rawInput,bool grounded
         // Tiller angles at taxi speed blend into pedal angles at takeoff speed.
         const float fade=Clamp((rollingSpeed-p.steerFadeStart)/(p.steerFadeEnd-p.steerFadeStart),0.0f,1.0f);
         const float maxSteer=p.maxSteerLow+(p.maxSteerHigh-p.maxSteerLow)*fade;
-        yawRate=rollingSpeed*std::tan(maxSteer*rollCommand)/p.wheelbase;
+        // AI-assisted (trees branch, docs/physics.md): the wheel does not jump
+        // to the commanded angle; it turns at steerRate, and the speed limit
+        // of the angle (pedals at speed) still applies to the current angle.
+        const float target=maxSteer*rollCommand;
+        const float step=p.steerRate*dt;
+        float steer=aircraft.get_steer_angle();
+        steer+=Clamp(target-steer,-step,step);
+        steer=Clamp(steer,-maxSteer,maxSteer);
+        aircraft.set_steer_angle(steer);
+        yawRate=rollingSpeed*std::tan(steer)/p.wheelbase;
+        // Lateral acceleration V * yaw rate kept below the profile's limit:
+        // the faster the aircraft rolls, the wider the turn.
+        if(rollingSpeed>.1f) {
+            const float limit=p.maxGroundLateralAccel/rollingSpeed;
+            yawRate=Clamp(yawRate,-limit,limit);
+        }
     } else {
+        aircraft.set_steer_angle(0.0f);   // Airborne: the wheel centres itself.
         // Ailerons: roll-rate command. No attitude limits (loops, rolls and
         // inverted flight are allowed). Wing leveling, when the profile has
         // it, only acts while upright so it never fights inverted flight.

@@ -59,8 +59,9 @@ struct PreparedModel {
     // material like the rest.
     struct Piece {glm::vec3 min,max;std::map<int,std::vector<Vertex>> grouped;};
     std::vector<Piece> pieces;
-    // AI-assisted (docs/trees.md): map tree billboards are not uploaded; each
-    // becomes one instance of a 3D tree drawn by TreeRenderer.
+    // AI-assisted (docs/trees.md): one entry per map tree (position, size,
+    // kind). Only TreeRenderer (3D trees, currently switched off) uses it; the
+    // billboards themselves are drawn with the rest of the chunk.
     std::vector<trees::Tree> trees;
 };
 
@@ -125,7 +126,7 @@ PreparedModel PrepareModel(const std::string& path,bool map,collision::Collision
             if(kind==collision::GeometryKind::Tree) {
                 // Each triangle of an OSM tree billboard spans the quad's
                 // bounds. Crossed quads share a center and become one tree,
-                // used both for the collision proxy and the 3D instance.
+                // used for the collision proxy (and by the unused 3D trees).
                 const glm::dvec3 low=glm::min(glm::dvec3(triangle[0].position),glm::min(glm::dvec3(triangle[1].position),glm::dvec3(triangle[2].position)));
                 const glm::dvec3 high=glm::max(glm::dvec3(triangle[0].position),glm::max(glm::dvec3(triangle[1].position),glm::dvec3(triangle[2].position)));
                 const auto center=(low+high)*.5;
@@ -140,16 +141,19 @@ PreparedModel PrepareModel(const std::string& path,bool map,collision::Collision
                     tree.height=std::max(tree.height,height);tree.width=std::max(tree.width,width);
                     tree.conifer=size_t(id)<conifer.size()&&conifer[id];
                 }
-                if(map) {offset+=3;continue;}   // Drawn by TreeRenderer, not as a billboard.
+                // AI-assisted (docs/trees.md): the billboard itself is drawn as
+                // before the 3D trees, in the chunk's batches, with the wind of
+                // shader_vertex.glsl (MaterialPolicy::sway).
             }
             // AI-assisted (docs/map-edges.md): cut the triangle at the edge of
             // the map's ground; parts outside are dropped (Sutherland-Hodgman).
+            // Trees were already kept or dropped whole above, so they are not cut.
             std::vector<mapclip::Vertex> kept;
             {
                 mapclip::Vertex source[3];
                 for(int corner=0;corner<3;++corner)
                     source[corner]={triangle[corner].position,triangle[corner].normal,triangle[corner].uv};
-                if(clip)mapclip::ClipTriangle(source,*clip,kept);
+                if(clip&&kind!=collision::GeometryKind::Tree)mapclip::ClipTriangle(source,*clip,kept);
                 else kept.assign(source,source+3);
             }
             for(size_t first=0;first+2<kept.size();first+=3) {
@@ -403,6 +407,7 @@ void ModelRenderer::SetProgram(GLuint program) {
     detailTextureUniform=glGetUniformLocation(program,"detail_texture");
     detailTileUniform=glGetUniformLocation(program,"detail_tile");
     detailStrengthUniform=glGetUniformLocation(program,"detail_strength");
+    windStrengthUniform=glGetUniformLocation(program,"wind_strength");
     windTimeUniform=glGetUniformLocation(program,"wind_time");
     windDirectionUniform=glGetUniformLocation(program,"wind_direction");
     windAmplitudeUniform=glGetUniformLocation(program,"wind_amplitude");
@@ -428,8 +433,8 @@ void ModelRenderer::SetFrameUniforms(const glm::vec3& camera,RenderPass pass) {
     glUniform3fv(cameraUniform,1,glm::value_ptr(camera));
     glUniform1f(alphaCutoffUniform,pass==RenderPass::Solid?.2f:.001f);
     glUniform1i(textureUniform,0);glUniform1i(detailTextureUniform,1);glActiveTexture(GL_TEXTURE0);
-    // AI-assisted wind (docs/wind.md): only the tree shader declares these
-    // uniforms; in the main program their locations are -1 and nothing is set.
+    // AI-assisted wind (docs/wind.md): parameters shared by every batch;
+    // wind_strength (SetMaterialUniforms) switches it on only for tree materials.
     glUniform1f(windTimeUniform,windTime);
     glUniform2f(windDirectionUniform,wind.direction.x,wind.direction.y);
     glUniform1f(windAmplitudeUniform,wind.amplitude);
@@ -444,6 +449,7 @@ void ModelRenderer::SetMaterialUniforms(const RenderMaterial& material,float alp
     glUniform1f(opacityUniform,material.opacity*alpha);
     glUniform1i(hasTextureUniform,material.texture!=0);
     glUniform1i(proceduralUniform,static_cast<int>(material.policy.procedural));
+    glUniform1f(windStrengthUniform,material.policy.sway?1.0f:0.0f);   // AI-assisted: docs/wind.md.
     // AI-assisted (docs/surface-detail.md): second image on texture unit 1.
     const bool detail=material.detailTexture!=0;
     glUniform1i(detailKindUniform,detail?static_cast<int>(material.policy.detail):0);
@@ -459,11 +465,12 @@ void ModelRenderer::SetMaterialUniforms(const RenderMaterial& material,float alp
 }
 
 void ModelRenderer::Draw(const RenderModel& model,const glm::mat4& transform,const glm::vec3& camera,RenderPass pass,
-                         int depthBias,float alpha) {
+                         int depthBias,float alpha,bool drawTrees) {
     glUniformMatrix4fv(modelUniform,1,GL_FALSE,glm::value_ptr(transform));
     SetFrameUniforms(camera,pass);
     std::vector<const RenderBatch*> batches;
     for(const auto& batch:model.batches) {
+        if(!drawTrees&&batch.material.policy.sway)continue;
         const RenderPass batchPass=batch.material.policy.layer==MaterialLayer::DECAL?RenderPass::Decal:
             batch.material.opacity*alpha<.999f?RenderPass::Transparent:RenderPass::Solid;
         if(batchPass==pass)batches.push_back(&batch);
@@ -525,6 +532,10 @@ void ModelRenderer::DrawInstanced(const RenderModel& model,GLuint instanceBuffer
 
 bool ModelRenderer::Visible(const MapChunk& chunk,const glm::mat4& matrix) const {
     return VisibleBox(chunk.min,chunk.max,matrix);
+}
+
+float ModelRenderer::DistanceToBox(const glm::vec3& low,const glm::vec3& high,const glm::vec3& point) {
+    return glm::length(point-glm::clamp(point,low,high));
 }
 
 bool ModelRenderer::VisibleBox(const glm::vec3& low,const glm::vec3& high,const glm::mat4& matrix) {

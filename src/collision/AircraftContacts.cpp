@@ -7,7 +7,10 @@ namespace collision {
 namespace {
 const double Pi=3.14159265358979323846;
 // Gameplay thresholds for the simplified simulator, not aircraft certification.
-const double MaximumSinkSpeed=3.0;
+// AI-assisted (trees branch): sink limit raised from 3 to 5 m/s. A 3 deg
+// approach at ~140 kt already descends at ~3.8 m/s, so the old limit turned
+// almost every A320 landing without a near-perfect flare into a crash.
+const double MaximumSinkSpeed=5.0;
 const double MaximumPitchDegrees=15.0;
 const double MaximumRollDegrees=10.0;
 const double MinimumSupportNormal=.85;
@@ -150,8 +153,12 @@ void AircraftContacts::Configure(const glm::dvec3& low,const glm::dvec3& high,Ai
     // AI-assisted (physics branch): the fuselage follows the mesh underside
     // instead of one constant capsule: belly ~1.49 m above the wheels from the
     // nose to X=-14, then the tail cone sweeps up (2.06 m at X=-20.5, ~3.5 m at
-    // X=-25). This gives the mesh's own tail-strike pitch (~9 deg about the
+    // X=-25). This gave the mesh's own tail-strike pitch (~9 deg about the
     // main gear) instead of ~3 deg, so a normal takeoff rotation is possible.
+    // AI-assisted (trees branch, gameplay): the tail cone is raised ~0.7 m
+    // above the mesh (joint .30836 -> .37, tip .3727 -> .44 of the height),
+    // so the strike comes at ~11.9 deg, close to the real A320 (~11.7 deg),
+    // leaving ~5 deg of margin over the 6.8 deg rotation instead of ~2 deg.
     const auto tapered=[&](glm::dvec3 from,glm::dvec3 to,double r0,double r1) {
         const int count=std::max(1,int(std::ceil(glm::length(to-from)/(std::min(r0,r1)*1.3))));
         for(int i=0;i<=count;++i) {
@@ -160,12 +167,17 @@ void AircraftContacts::Configure(const glm::dvec3& low,const glm::dvec3& high,Ai
         }
     };
     chain(local(.35354,.3003,0),local(.94,.3003,0),size.x*.052);
-    tapered(local(.18236,.30836,0),local(.35354,.3003,0),size.x*.0395,size.x*.052);
-    tapered(local(.06386,.3727,0),local(.18236,.30836,0),size.x*.02107,size.x*.0395);
+    tapered(local(.18236,.37,0),local(.35354,.3003,0),size.x*.0395,size.x*.052);
+    tapered(local(.06386,.44,0),local(.18236,.37,0),size.x*.02107,size.x*.0395);
     for(double side:{-1.0,1.0}) {
         chain(local(.56,.23,side*.025),local(.45,.31,side*.49),size.x*.018);
         chain(local(.10,.43,side*.025),local(.04,.43,side*.18),size.x*.012);
-        chain(local(.47,.165,side*.16),local(.59,.165,side*.16),size.x*.028);
+        // AI-assisted (trees branch): engine nacelle. The mesh survey puts it at
+        // X -4.5..-1.1 (exhaust cone to -7.5), centre Y -1.975, Z +-5.745; the
+        // old chain (.47..59, .165, .16) sat ~4.5 m behind and ~0.5 m above it.
+        // Radius 0.9 m (nacelle ~1.1 m) keeps the engine-strike bank at ~10.3
+        // deg, just past the 10 deg roll limit, instead of the mesh's ~6 deg.
+        chain(local(.59054,.11851,side*.16721),local(.67007,.11851,side*.16721),size.x*.0237);
     }
     chain(local(.075,.43,0),local(.075,.94,0),size.x*.016);
     const double wheelRadius=size.x*.0065;

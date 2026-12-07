@@ -114,10 +114,8 @@ void GameScene::Load(GLFWwindow* window,const LoadCallbacks& callbacks,
         glfwSetWindowTitle(window,("Caelum - carregando Rio ("+std::to_string(loaded)+" partes)").c_str());
         report("Cenario",1+loaded);
     },&physicalWorld,activity,&edge);
-    report("Arvores",1+mapCount);
-    // AI-assisted (docs/trees.md): the billboards read from the map become
-    // instances of the 3D trees; the chunks keep only the rest of the city.
-    forest.Load(chunks,activity);
+    // AI-assisted (docs/trees.md): the trees are the map's own crossed
+    // billboards again, drawn with each chunk; the 3D trees (forest) are off.
     report("Finalizando",1+mapCount);
     chunks.push_back(std::move(ground));
     report("Pronto",total);
@@ -319,6 +317,7 @@ void GameScene::Spawn(Aircraft& aircraft) const {
     aircraft.set_right(glm::normalize(glm::cross(aircraft.get_forward(),aircraft.get_up())));
     aircraft.set_velocity(glm::vec3(0));
     aircraft.set_acceleration(glm::vec3(0));
+    aircraft.set_steer_angle(0.0f);   // AI-assisted: nose wheel centred (docs/physics.md).
     aircraft.set_throttle(0);
     // Takeoff configuration of the selected profile, brakes released.
     aircraft.set_flap_index(aircraft.get_profile().takeoffFlap);
@@ -367,7 +366,8 @@ void GameScene::Draw(GLuint program,Aircraft& aircraft,const glm::mat4& view,con
                      const glm::vec3& camera,SceneLayer layer) {
     const glm::mat4 viewProjection=projection*view;
     renderer.SetProgram(program); // Also refreshes locations after R reloads shaders.
-    glDisable(GL_CULL_FACE); // Tree cards and fences contain intentionally two-sided quads.
+    renderer.SetWind(wind,windClock.Time());
+    glDisable(GL_CULL_FACE); // Trees/fences contain intentionally two-sided quads.
     glDisable(GL_BLEND);
     glDepthMask(GL_TRUE);
     glEnable(GL_SAMPLE_ALPHA_TO_COVERAGE);
@@ -381,14 +381,8 @@ void GameScene::Draw(GLuint program,Aircraft& aircraft,const glm::mat4& view,con
         visible.push_back(&chunk);
         // The filler terrain (Y=-0.02) stays behind every map layer, including
         // the grass it shares GRASS_0 with: 3 steps beyond DepthPriority::GRASS.
-        renderer.Draw(chunk.model,identity,camera,RenderPass::Solid,chunk.foundation?3:0);
-    }
-    if(layer!=SceneLayer::AIRCRAFT) {
-        // AI-assisted (docs/trees.md): every tree is an instance of one of two
-        // meshes, with its own Model matrix. The tree shader is a separate
-        // program, so the scene's program is bound again afterwards.
-        forest.Draw(view,projection,camera,wind,windClock.Time());
-        glUseProgram(program);
+        const bool nearTrees=ModelRenderer::DistanceToBox(chunk.min,chunk.max,camera)<TreeDrawDistance;
+        renderer.Draw(chunk.model,identity,camera,RenderPass::Solid,chunk.foundation?3:0,1.0f,nearTrees);
     }
     // AI-assisted (docs/propeller.md): the propeller of one aircraft, each piece
     // with aircraft Model * its own matrix, so it stays on the nose and follows

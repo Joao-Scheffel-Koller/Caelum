@@ -124,7 +124,7 @@ void Takeoffs() {
     // Santos Dumont 20L: 1 323 m, spawn 100 m after the threshold.
     Check(a.distance>700&&a.distance<1200,"A320 at 60 t lifts off within Santos Dumont's runway");
     Check(a.speed>140*Knot&&a.speed<170*Knot,"A320 liftoff ~150-160 kt");
-    Check(a.pitch<9*Degree,"rotation stays below the ~9 deg tail strike of the mesh");
+    Check(a.pitch<9*Degree,"rotation stays well below the ~11.9 deg tail strike");
     const auto c=Takeoff("light");
     std::printf("  Light takeoff: %.0f m, %.0f kt\n",c.distance,c.speed/Knot);
     Check(c.liftoff&&c.distance>150&&c.distance<450,"Cessna 172 class ground roll ~300 m");
