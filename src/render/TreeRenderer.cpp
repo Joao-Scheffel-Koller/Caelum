@@ -9,7 +9,7 @@ GLuint LoadShader_Fragment(const char*);
 GLuint CreateGpuProgram(GLuint,GLuint);
 
 namespace {
-const float NearCell=200.0f;    // metres
+const float NearCell=100.0f;    // metres, matched to LodDistance
 const float FarCell=1000.0f;
 const char* NearFiles[2]={"../../data/trees/broadleaf.obj","../../data/trees/conifer.obj"};
 const char* FarFiles[2]={"../../data/trees/broadleaf_far.obj","../../data/trees/conifer_far.obj"};
@@ -85,6 +85,7 @@ void TreeRenderer::Draw(const glm::mat4& view,const glm::mat4& projection,const 
     glUniform1i(lodFarUniform,1);
     for(const auto& group:farGroups) {
         if(trees::MaxDistance(camera,group.min,group.max)<LodDistance)continue;
+        if(trees::MinDistance(camera,group.min,group.max)>DrawDistance)continue;
         if(!ModelRenderer::VisibleBox(group.min,group.max,viewProjection))continue;
         renderer.DrawInstanced(farModels[int(group.kind)],farBuffer,group.first,group.count,camera);
     }

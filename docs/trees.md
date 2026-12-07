@@ -2,14 +2,13 @@
 
 Implementação realizada com auxílio de IA (ver `prompts.md`, entrada 48).
 
-> **Atualização (branch `trees`, `prompts.md` entrada 51): desligado.** As
-> malhas 3D deixavam o jogo pesado, então as árvores voltaram a ser os dois
-> retângulos cruzados originais do mapa, desenhados junto com cada chunk e
-> balançando pelo `shader_vertex.glsl` (`docs/wind.md`). O `GameScene` não
-> chama mais `TreeRenderer::Load`/`Draw`; o código e os arquivos descritos
-> abaixo continuam no projeto, e o `ModelRenderer` ainda gera a lista de
-> árvores (`MapChunk::trees`), então religar é voltar a chamar `forest.Load`
-> e `forest.Draw` e tirar os billboards dos lotes do chunk.
+> **Histórico.** Na branch `trees` (`prompts.md` entrada 51) as árvores 3D
+> foram desligadas por deixarem o jogo pesado, e as árvores voltaram a ser os
+> retângulos cruzados do mapa. Como o `SPEC.md` promete as árvores como malhas
+> poligonais complexas, a branch `arvores-3d` (`prompts.md` entrada 62)
+> **religou** as árvores 3D, agora só **até 100 m** da câmera (eram 500 m), e
+> não desenha árvore nenhuma além de **3 km**, onde a neblina já esconde tudo.
+> Ver "Nível de detalhe" abaixo.
 
 O `SPEC.md` promete árvores como **malhas poligonais complexas** e cita
 "várias árvores espalhadas pelo mundo" como **instâncias**. O mapa exportado
@@ -92,17 +91,32 @@ de vértices", com 166 mil matrizes.
 
 ### Nível de detalhe
 
-Desenhar 166 mil árvores 3D seria pesado. Por isso:
-- até **500 m** da câmera: a malha 3D;
-- além disso: os dois retângulos originais (de longe não se vê a diferença).
+Desenhar 166 mil árvores 3D seria pesado. Por isso
+(`TreeRenderer::LodDistance` e `TreeRenderer::DrawDistance`):
+- até **100 m** da câmera: a malha 3D;
+- de 100 m a 3 km: os dois retângulos originais (de longe não se vê a diferença);
+- além de 3 km: nada (a neblina de `shader_fragment.glsl` já cobre essa distância).
 
 O shader decide **por árvore** (pela distância até o meio dela) e descarta a
 outra versão, então uma árvore nunca aparece pela metade nem em dobro. No C++,
-as árvores ficam agrupadas em células (200 m para as 3D, 1 km para as de longe):
-células fora da tela ou inteiramente do outro lado dos 500 m nem são enviadas.
+as árvores ficam agrupadas em células (100 m para as 3D, 1 km para as de longe):
+células fora da tela, inteiramente do outro lado dos 100 m ou além de 3 km nem
+são enviadas.
 
-Medido no ponto mais denso do mapa (cerca de 9 000 árvores 3D dentro de 500 m):
-60 FPS (limite do jogo) numa Radeon RX 9060 XT.
+**Por que 100 m e não 500 m.** O custo das árvores 3D cresce com a área do
+círculo em volta da câmera, então 100 m custa (100/500)² = 1/25 dos 500 m.
+Vértices de árvore processados por quadro (instâncias enviadas × vértices de
+cada malha), contados nas vistas de inspeção (`--texture-check`):
+
+| Vista | 3D até 500 m | 3D até 100 m |
+|---|---|---|
+| `trees-dense` (mata mais densa) | 9,4 milhões | 0,63 milhão |
+| `trees-close` (árvore na altura dos olhos) | 0,99 milhão | 0,09 milhão |
+| `park-center` (parque visto de 450 m) | 1,37 milhão | 0,04 milhão |
+
+Com 100 m sobra quase só o custo dos retângulos, o mesmo de quando as árvores
+eram só os retângulos do mapa. Numa Radeon RX 9060 XT o tempo de desenho da cena
+ficou igual ao da versão só com retângulos (diferença de até ~0,1 ms).
 
 ### Normais com escala não uniforme
 

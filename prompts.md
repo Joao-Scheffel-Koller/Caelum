@@ -1,5 +1,19 @@
 ## File used to store ai prompts
 
+62. Claude Code (2026-12-07): "n podemos mudar o spec, oq podemos fazer ent";
+    "vamos fazer isso ent, mas vamos fazer com um raio de 100 metros". O
+    SPEC.md promete as arvores como malhas poligonais complexas, e no main
+    elas eram so os retangulos cruzados do mapa. Branch arvores-3d: as
+    arvores voltam a ser instancias do TreeRenderer (entrada 48), com a malha
+    3D so ate 100 m da camera (eram 500 m; celulas de 100 m), os retangulos
+    de 100 m a 3 km e nada alem de 3 km (a mesma distancia da branch
+    teste-distancia, entrada 56). Os retangulos saem dos lotes do chunk de
+    novo; o parametro drawTrees e ModelRenderer::DistanceToBox, que so
+    serviam para eles, foram removidos. Medido nas vistas de inspecao: na
+    mata mais densa, de 9,4 para 0,63 milhao de vertices de arvore por
+    quadro. Ajustes com IA em TreeRenderer.*, GameScene.*, ModelRenderer.*,
+    RenderInspection.cpp, docs/trees.md e docs/wind.md.
+
 61. Claude Code (2026-12-06): "commitei suas altrerações. Foi muita neblina
     agora. Você poderia fazer um meio do caminho entre o commit atual (muita
     neblina) e o anterior que tinha um pouco mais de neblina do que a
