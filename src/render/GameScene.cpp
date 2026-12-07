@@ -114,8 +114,11 @@ void GameScene::Load(GLFWwindow* window,const LoadCallbacks& callbacks,
         glfwSetWindowTitle(window,("Caelum - carregando Rio ("+std::to_string(loaded)+" partes)").c_str());
         report("Cenario",1+loaded);
     },&physicalWorld,activity,&edge);
-    // AI-assisted (docs/trees.md): the trees are the map's own crossed
-    // billboards again, drawn with each chunk; the 3D trees (forest) are off.
+    report("Arvores",1+mapCount);
+    // AI-assisted (docs/trees.md): every tree read from the map becomes an
+    // instance of a 3D tree (near) or of a billboard (far); the chunks keep
+    // only the rest of the city.
+    forest.Load(chunks,activity);
     report("Finalizando",1+mapCount);
     chunks.push_back(std::move(ground));
     report("Pronto",total);
@@ -381,8 +384,15 @@ void GameScene::Draw(GLuint program,Aircraft& aircraft,const glm::mat4& view,con
         visible.push_back(&chunk);
         // The filler terrain (Y=-0.02) stays behind every map layer, including
         // the grass it shares GRASS_0 with: 3 steps beyond DepthPriority::GRASS.
-        const bool nearTrees=ModelRenderer::DistanceToBox(chunk.min,chunk.max,camera)<TreeDrawDistance;
-        renderer.Draw(chunk.model,identity,camera,RenderPass::Solid,chunk.foundation?3:0,1.0f,nearTrees);
+        renderer.Draw(chunk.model,identity,camera,RenderPass::Solid,chunk.foundation?3:0);
+    }
+    if(layer!=SceneLayer::AIRCRAFT) {
+        // AI-assisted (docs/trees.md): every tree is an instance of one of two
+        // meshes, with its own Model matrix: 3D within TreeRenderer::LodDistance,
+        // billboard up to TreeRenderer::DrawDistance, nothing beyond. The tree
+        // shader is a separate program, so the scene's program is bound again.
+        forest.Draw(view,projection,camera,wind,windClock.Time());
+        glUseProgram(program);
     }
     // AI-assisted (docs/propeller.md): the propeller of one aircraft, each piece
     // with aircraft Model * its own matrix, so it stays on the nose and follows

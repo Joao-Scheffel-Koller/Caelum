@@ -41,8 +41,8 @@ const View Views[]={
     {"wind-a",{4262,4,6622},{4280,5,6640},{0,1,0}},
     {"wind-b",{4262,4,6622},{4280,5,6640},{0,1,0}},
     // AI-assisted (docs/trees.md): a tree at eye height, a park seen from
-    // 60 m, and the densest woods of the map (all drawn as the map's crossed
-    // billboards since the 3D trees were switched off).
+    // 60 m, and the densest woods of the map (3D trees within 100 m, the
+    // crossed billboards beyond).
     {"trees-close",{4266,1.7f,6626},{4280,6,6640},{0,1,0}},
     {"trees-park",{4470,60,6250},{4470,0,6800},{0,1,0}},
     {"trees-dense",{-4500,40,6300},{-4500,0,6900},{0,1,0}},

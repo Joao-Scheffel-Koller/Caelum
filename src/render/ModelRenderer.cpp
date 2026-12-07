@@ -60,8 +60,8 @@ struct PreparedModel {
     struct Piece {glm::vec3 min,max;std::map<int,std::vector<Vertex>> grouped;};
     std::vector<Piece> pieces;
     // AI-assisted (docs/trees.md): one entry per map tree (position, size,
-    // kind). Only TreeRenderer (3D trees, currently switched off) uses it; the
-    // billboards themselves are drawn with the rest of the chunk.
+    // kind). The billboards are not uploaded with the chunk: each tree becomes
+    // one instance drawn by TreeRenderer (3D near, billboard far).
     std::vector<trees::Tree> trees;
 };
 
@@ -126,7 +126,7 @@ PreparedModel PrepareModel(const std::string& path,bool map,collision::Collision
             if(kind==collision::GeometryKind::Tree) {
                 // Each triangle of an OSM tree billboard spans the quad's
                 // bounds. Crossed quads share a center and become one tree,
-                // used for the collision proxy (and by the unused 3D trees).
+                // used both for the collision proxy and the TreeRenderer instance.
                 const glm::dvec3 low=glm::min(glm::dvec3(triangle[0].position),glm::min(glm::dvec3(triangle[1].position),glm::dvec3(triangle[2].position)));
                 const glm::dvec3 high=glm::max(glm::dvec3(triangle[0].position),glm::max(glm::dvec3(triangle[1].position),glm::dvec3(triangle[2].position)));
                 const auto center=(low+high)*.5;
@@ -141,19 +141,17 @@ PreparedModel PrepareModel(const std::string& path,bool map,collision::Collision
                     tree.height=std::max(tree.height,height);tree.width=std::max(tree.width,width);
                     tree.conifer=size_t(id)<conifer.size()&&conifer[id];
                 }
-                // AI-assisted (docs/trees.md): the billboard itself is drawn as
-                // before the 3D trees, in the chunk's batches, with the wind of
-                // shader_vertex.glsl (MaterialPolicy::sway).
+                // AI-assisted (docs/trees.md): drawn by TreeRenderer, not with the chunk.
+                if(map) {offset+=3;continue;}
             }
             // AI-assisted (docs/map-edges.md): cut the triangle at the edge of
             // the map's ground; parts outside are dropped (Sutherland-Hodgman).
-            // Trees were already kept or dropped whole above, so they are not cut.
             std::vector<mapclip::Vertex> kept;
             {
                 mapclip::Vertex source[3];
                 for(int corner=0;corner<3;++corner)
                     source[corner]={triangle[corner].position,triangle[corner].normal,triangle[corner].uv};
-                if(clip&&kind!=collision::GeometryKind::Tree)mapclip::ClipTriangle(source,*clip,kept);
+                if(clip)mapclip::ClipTriangle(source,*clip,kept);
                 else kept.assign(source,source+3);
             }
             for(size_t first=0;first+2<kept.size();first+=3) {
@@ -465,12 +463,11 @@ void ModelRenderer::SetMaterialUniforms(const RenderMaterial& material,float alp
 }
 
 void ModelRenderer::Draw(const RenderModel& model,const glm::mat4& transform,const glm::vec3& camera,RenderPass pass,
-                         int depthBias,float alpha,bool drawTrees) {
+                         int depthBias,float alpha) {
     glUniformMatrix4fv(modelUniform,1,GL_FALSE,glm::value_ptr(transform));
     SetFrameUniforms(camera,pass);
     std::vector<const RenderBatch*> batches;
     for(const auto& batch:model.batches) {
-        if(!drawTrees&&batch.material.policy.sway)continue;
         const RenderPass batchPass=batch.material.policy.layer==MaterialLayer::DECAL?RenderPass::Decal:
             batch.material.opacity*alpha<.999f?RenderPass::Transparent:RenderPass::Solid;
         if(batchPass==pass)batches.push_back(&batch);
@@ -532,10 +529,6 @@ void ModelRenderer::DrawInstanced(const RenderModel& model,GLuint instanceBuffer
 
 bool ModelRenderer::Visible(const MapChunk& chunk,const glm::mat4& matrix) const {
     return VisibleBox(chunk.min,chunk.max,matrix);
-}
-
-float ModelRenderer::DistanceToBox(const glm::vec3& low,const glm::vec3& high,const glm::vec3& point) {
-    return glm::length(point-glm::clamp(point,low,high));
 }
 
 bool ModelRenderer::VisibleBox(const glm::vec3& low,const glm::vec3& high,const glm::mat4& matrix) {

@@ -47,8 +47,8 @@ struct MapChunk {
 class ModelRenderer {
 public:
     ~ModelRenderer();
-    // For a map OBJ, tree billboards stay in the model (drawn with the wind) and
-    // are also listed in *treesOut (when given) for TreeRenderer (docs/trees.md).
+    // For a map OBJ, tree billboards are left out of the model and returned in
+    // *treesOut (when given) as instances for TreeRenderer (docs/trees.md).
     // With clip, the map is cut at that rectangle (docs/map-edges.md) and an
     // OBJ left empty returns a model without batches instead of throwing.
     RenderModel Load(const std::string& path,bool map=false,collision::CollisionWorld* physicalWorld=nullptr,
@@ -71,11 +71,8 @@ public:
     // added to each material's DepthPriority (e.g. the low filler terrain).
     // alpha multiplies every material's opacity; a batch whose resulting
     // opacity is below 1 belongs to the Transparent pass (fading propeller).
-    // drawTrees=false skips the tree billboards (sway materials) of the model:
-    // distant chunks are drawn without their trees (docs/trees.md).
     void Draw(const RenderModel& model, const glm::mat4& transform,
-              const glm::vec3& camera, RenderPass pass, int depthBias=0, float alpha=1.0f,
-              bool drawTrees=true);
+              const glm::vec3& camera, RenderPass pass, int depthBias=0, float alpha=1.0f);
     // AI-assisted (docs/trees.md): draws the Solid batches of model once per
     // instance. instanceBuffer holds one mat4 Model matrix per instance
     // (vertex attributes 3-6); the bound program reads them instead of "model".
@@ -83,8 +80,6 @@ public:
                        const glm::vec3& camera);
     bool Visible(const MapChunk& chunk,const glm::mat4& viewProjection) const;
     // Does an axis-aligned box intersect the view frustum? (-w <= x,y,z <= w)
-    // Distance (m) from point to the nearest point of the box (0 inside it).
-    static float DistanceToBox(const glm::vec3& low,const glm::vec3& high,const glm::vec3& point);
     static bool VisibleBox(const glm::vec3& low,const glm::vec3& high,const glm::mat4& viewProjection);
     // Wind state used by the next Draw calls (sway materials only).
     void SetWind(const WindParameters& parameters,float time) {wind=parameters;windTime=time;}

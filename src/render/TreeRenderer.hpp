@@ -9,8 +9,14 @@
 
 class TreeRenderer {
 public:
-    // Trees closer than this (metres, to the middle of the tree) use the 3D mesh.
-    static constexpr float LodDistance=500.0f;
+    // Trees closer than this (metres, to the middle of the tree) use the 3D
+    // mesh. Was 500 m; 100 m keeps the 3D trees around the aircraft at about a
+    // twenty-fifth of the cost (area ratio (100/500)^2) on weaker notebooks.
+    static constexpr float LodDistance=100.0f;
+    // Billboard cells farther than this (box distance) are not drawn at all:
+    // the fog (shader_fragment.glsl) already hides them. Same 3 km as the
+    // teste-distancia branch used for the map's own billboards.
+    static constexpr float DrawDistance=3000.0f;
     ~TreeRenderer();
     // Loads the meshes and the shader, then copies every chunk's trees into the
     // instance buffers (the chunks' tree lists are emptied).

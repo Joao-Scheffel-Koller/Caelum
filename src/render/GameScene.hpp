@@ -62,14 +62,7 @@ private:
     aircraftlights::Clock lightClock;
     WindClock windClock;      // AI-assisted: time-based tree sway (docs/wind.md).
     WindParameters wind;
-    // AI-assisted (docs/trees.md): 3D tree instances, switched off; the map's
-    // billboards are drawn instead. Never loaded, so it holds no GPU objects.
-    TreeRenderer forest;
-    // AI-assisted (branch teste-distancia, docs/trees.md): chunks whose box is
-    // farther than this from the camera are drawn without their tree
-    // billboards. Chunks are 2 km cells, so trees vanish at 3-5 km. A single
-    // tree is tiny there, but a dense forest still shows as a green patch.
-    static constexpr float TreeDrawDistance=3000.0f;
+    TreeRenderer forest;      // AI-assisted: 3D tree instances (docs/trees.md).
     std::string lightProfileId="a320";
     std::vector<MapChunk> chunks;
     collision::CollisionWorld physicalWorld;
