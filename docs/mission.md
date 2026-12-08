@@ -14,6 +14,10 @@ objetivo. Nenhum desses dados é substituído pela interface de instrumentos.
    de pista do Santos Dumont, com pelo menos duas apoiadas. A região tem margem
    interna de 2 m. A altura dos fundos das esferas das rodas é comparada com a
    pista exportada; o pivot do avião não precisa estar a menos de 1 m do chão.
+   Depois de armada, a partida continua armada enquanto pelo menos **uma** roda
+   segue na mesma pista: o último quadro da corrida de decolagem tem só uma roda
+   no chão, e antes disso desarmava a missão, que nunca reconhecia a decolagem
+   (correção com IA, `prompts.md` entrada 63).
 2. **Em rota (`EnRoute`):** a transição de apoio para voo deve ocorrer a até 50 m
    da pista de origem. A decolagem só é confirmada após 0,5 s de voo e altura de
    pelo menos 5 m sobre a referência da pista. O primeiro quadro aéreo não recebe

@@ -73,6 +73,19 @@ void DepartureHistory() {
     Check(!mission.Snapshot().originArmed,"origin arming checks every wheel against one explicit runway");
     bad=Sample({0,50,-100});mission.Update(bad,0);
     Check(!mission.Snapshot().originArmed,"a high platform over the origin runway is not ground-level departure support");
+    // AI-assisted (prompts.md entry 63): the last step of a takeoff roll has
+    // one wheel still on the runway; that keeps an armed departure.
+    mission.Reset();mission.Update(Sample(),0);
+    auto lastWheel=Sample({0,.05,-300});lastWheel.gearContacts=1;
+    mission.Update(lastWheel,1.0/60);
+    Check(mission.Snapshot().originArmed,"one wheel on the same runway keeps an armed departure during liftoff");
+    mission.Update(Sample({0,.3,-310},false),1.0/60);
+    for(int i=0;i<60;++i)mission.Update(Sample({0,6,-320},false),1.0/60);
+    Check(mission.Snapshot().departed,"a takeoff that ends on one wheel is credited");
+    mission.Reset();auto offRunway=Sample({0,0,-100});mission.Update(offRunway,0);
+    auto wheelOutside=Sample({80,.05,-300});wheelOutside.gearContacts=1;
+    mission.Update(wheelOutside,1.0/60);
+    Check(!mission.Snapshot().originArmed,"one wheel outside the origin runway still disarms");
 }
 void GuidanceAndApproach() {
     FlightMission mission(Origin(),Destination());Depart(mission);

@@ -1,5 +1,17 @@
 ## File used to store ai prompts
 
+63. Claude Code (2026-12-08): "eu to parado aqui e n foi ainda, oq eu faço?"
+    (pousado no Galeao, com o alvo ainda no Santos Dumont); "isso n é o
+    suficiente, eu acabei de sair do chão e virar o avião". A missao nao
+    reconhecia a decolagem: no ultimo passo da corrida o aviao continua
+    "no solo" com uma roda so, e a partida exigia duas rodas, entao era
+    desarmada no instante da decolagem. Agora, depois de armada, ela continua
+    armada enquanto uma roda segue na mesma pista do Santos Dumont (armar
+    continua exigindo duas). Conferido com uma decolagem automatica
+    temporaria do monomotor e do A320 (nao commitada). Ajustes com IA em
+    src/mission/FlightMission.cpp, tests/FlightMissionTest.cpp e
+    docs/mission.md.
+
 62. Claude Code (2026-12-07): "n podemos mudar o spec, oq podemos fazer ent";
     "vamos fazer isso ent, mas vamos fazer com um raio de 100 metros". O
     SPEC.md promete as arvores como malhas poligonais complexas, e no main
