@@ -138,7 +138,14 @@ const MissionSnapshot& FlightMission::Update(const MissionSample& sample,double 
     if(!snapshot.departed) {
         if(sample.aircraftState==collision::AircraftState::Grounded) {
             liftoffPending=false;airborneSeconds=0;
-            snapshot.originArmed=OnRunway(origin,sample,originRunway);
+            // AI-assisted (prompts.md entry 63): arming needs two wheels at
+            // runway height, but an armed departure is kept while the
+            // aircraft leaves the ground: the takeoff roll ends with a step
+            // in which only one wheel still touches the same runway. Without
+            // this the mission disarmed there and never credited the takeoff.
+            std::size_t runway=originRunway;
+            const bool liftingOff=snapshot.originArmed&&OnRunway(origin,sample,runway,1)&&runway==originRunway;
+            snapshot.originArmed=OnRunway(origin,sample,originRunway)||liftingOff;
             if(snapshot.originArmed)departureHeight=HeightAt(origin.runways[originRunway],sample.position);
         } else {
             if(previousValid&&!previousFlying&&snapshot.originArmed) {
