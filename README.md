@@ -27,9 +27,13 @@ Foram implementadas como funcionalidades extras uma interface gráfica e instrum
 
 - Base inicial de código (massa, sustentação, arrasto, gravidade e contato com o chão), sem IA
 - Câmera look-at
-- Controles do Avião e física 
-- Correções do z-fighting e texto borrado
-- Vento nas árvores, pilotos e hélice animada
+- Controles de orientação do avião (mouse como manche).
+- Implementação da física de voo, decolagem e pouso com ajustes de jogabilidade (tolerância de tail strike e pouso, direção no solo e manche mais suaves).
+- Correções do z-fighting e texto borrado (nos menus e no hud)
+- Animação de Vento nas árvores.
+- Animação de hélice.
+- Introdução de modelos tridimensionais de comandantes e chanfro dos assentos para não atravessarem a janela.
+- Ajustes para deixar o jogo mais leve: introdução de neblina, redução de far-plane e corte por distância das árvores.
 
 ####  Vítor Feijó
 
