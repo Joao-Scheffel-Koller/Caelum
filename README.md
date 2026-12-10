@@ -134,7 +134,7 @@ cd bin/Release
 #### Como Instalar Dependências
 
 ```
-sudo apt-get install build-essential cmake libx11-dev libxrandr-dev \
+sudo apt-get install build-essential cmake libgl1-mesa-dev libx11-dev libxrandr-dev \
      libxinerama-dev libxcursor-dev libxcb1-dev libxext-dev \
      libxrender-dev libxfixes-dev libxau-dev libxdmcp-dev
 ```
